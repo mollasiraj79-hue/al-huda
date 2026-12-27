@@ -1,0 +1,6 @@
+{
+  "name": "AL-HUDA — আল-হুদা",
+  "description": "নামাজের নিয়ত, রাকাত, প্রয়োজনীয় সূরা, অর্থ, দোয়া, সুন্নাত-ওয়াজিব-মুস্তাহাব ও ওজুর পূর্ণাঙ্গ বাংলা নির্দেশিকা, সম্পূর্ণ অ্যাডমিন CMS এবং পাসওয়ার্ড-সুরক্ষিত ব্যক্তিগত চ্যাট।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
