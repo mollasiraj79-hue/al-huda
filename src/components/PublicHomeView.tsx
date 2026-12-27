@@ -24,11 +24,9 @@ export function PublicHomeView({ site, onOpenChatGate, onOpenAdmin }: PublicHome
       : sections.filter((s) => s.key === selectedSection);
 
   const scrollToSection = (key: SectionKey) => {
-    setSelectedSection('all');
+    setSelectedSection(key);
     setMobileMenuOpen(false);
-    setTimeout(() => {
-      document.getElementById(`section-${key}`)?.scrollIntoView({ behavior: 'smooth' });
-    }, 30);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
