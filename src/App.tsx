@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from './lib/api';
-import type { PublicSitePayload } from './shared/types';
+import type { PublicSitePayload, SectionKey } from './shared/types';
 import { PublicHomeView } from './components/PublicHomeView';
 import { ChatGateAndRoom } from './components/ChatGateAndRoom';
 import { AdminAuthView } from './components/AdminAuthView';
@@ -8,8 +8,48 @@ import { AdminDashboard } from './components/AdminDashboard';
 
 type AppView = 'home' | 'chat' | 'admin';
 
+interface AppRoute {
+  view: AppView;
+  selectedSection: SectionKey | null;
+}
+
+const VALID_KEYS = new Set<SectionKey>([
+  'niyat',
+  'rakat',
+  'surah',
+  'meaning',
+  'dua',
+  'rules',
+  'wudu',
+  'contact',
+]);
+
+function parseRouteFromHash(hash: string): AppRoute {
+  const clean = hash.replace(/^#/, '');
+  if (clean === '/chat') return { view: 'chat', selectedSection: null };
+  if (clean === '/admin') return { view: 'admin', selectedSection: null };
+  if (clean.startsWith('/topic/')) {
+    const raw = clean.slice('/topic/'.length);
+    try {
+      const key = decodeURIComponent(raw) as SectionKey;
+      if (VALID_KEYS.has(key)) return { view: 'home', selectedSection: key };
+    } catch {
+      // fall through to home
+    }
+  }
+  return { view: 'home', selectedSection: null };
+}
+
+function instantScrollTop(): void {
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+}
+
 export default function App() {
-  const [view, setView] = useState<AppView>('home');
+  const [route, setRoute] = useState<AppRoute>(() =>
+    typeof window !== 'undefined'
+      ? parseRouteFromHash(window.location.hash)
+      : { view: 'home', selectedSection: null }
+  );
   const [site, setSite] = useState<PublicSitePayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -25,6 +65,47 @@ export default function App() {
     displayName: string;
   } | null>(null);
 
+  // Browser / Android hardware Back & Forward support between Home, Detail, Chat and Admin
+  useEffect(() => {
+    const onPopState = () => {
+      setRoute(parseRouteFromHash(window.location.hash));
+      instantScrollTop();
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const cleanHomeUrl = () => `${window.location.pathname}${window.location.search}`;
+
+  const goHome = useCallback(() => {
+    try {
+      window.history.replaceState(null, '', cleanHomeUrl());
+    } catch {
+      // Fallback if replaceState is unavailable in a restricted context
+    }
+    setRoute({ view: 'home', selectedSection: null });
+    instantScrollTop();
+  }, []);
+
+  const openSection = useCallback(
+    (key: SectionKey) => {
+      const nextHash = `#/topic/${key}`;
+      const nextUrl = `${cleanHomeUrl()}${nextHash}`;
+      try {
+        if (route.view === 'home' && route.selectedSection === null) {
+          window.history.pushState(null, '', nextUrl);
+        } else {
+          window.history.replaceState(null, '', nextUrl);
+        }
+      } catch {
+        window.location.hash = nextHash;
+      }
+      setRoute({ view: 'home', selectedSection: key });
+      instantScrollTop();
+    },
+    [route]
+  );
+
   const fetchSite = useCallback(async () => {
     try {
       const data = await apiRequest<PublicSitePayload>('/api/public/site');
@@ -39,15 +120,31 @@ export default function App() {
     }
   }, []);
 
+  const openChatView = useCallback(() => {
+    fetchSite();
+    try {
+      window.history.pushState(null, '', `${cleanHomeUrl()}#/chat`);
+    } catch {
+      // ignore
+    }
+    setRoute({ view: 'chat', selectedSection: null });
+    instantScrollTop();
+  }, [fetchSite]);
+
+  const openAdminView = useCallback(() => {
+    fetchSite();
+    try {
+      window.history.pushState(null, '', `${cleanHomeUrl()}#/admin`);
+    } catch {
+      // ignore
+    }
+    setRoute({ view: 'admin', selectedSection: null });
+    instantScrollTop();
+  }, [fetchSite]);
+
   useEffect(() => {
     fetchSite();
   }, [fetchSite]);
-
-  const handleOpenChatGate = () => {
-    fetchSite();
-    setView('chat');
-    window.scrollTo({ top: 0 });
-  };
 
   const handleAdminLogout = async () => {
     if (adminToken) {
@@ -55,7 +152,7 @@ export default function App() {
     }
     setAdminToken(null);
     setAdminEmail('');
-    setView('home');
+    goHome();
   };
 
   if (loading) {
@@ -91,7 +188,7 @@ export default function App() {
     );
   }
 
-  if (view === 'chat') {
+  if (route.view === 'chat') {
     return (
       <ChatGateAndRoom
         chatStatus={site.chatStatus}
@@ -108,13 +205,13 @@ export default function App() {
         }}
         onBackHome={() => {
           fetchSite();
-          setView('home');
+          goHome();
         }}
       />
     );
   }
 
-  if (view === 'admin') {
+  if (route.view === 'admin') {
     if (!adminToken) {
       return (
         <AdminAuthView
@@ -124,7 +221,7 @@ export default function App() {
           }}
           onBackHome={() => {
             fetchSite();
-            setView('home');
+            goHome();
           }}
         />
       );
@@ -138,7 +235,7 @@ export default function App() {
         onLogout={handleAdminLogout}
         onBackHome={() => {
           fetchSite();
-          setView('home');
+          goHome();
         }}
       />
     );
@@ -147,11 +244,11 @@ export default function App() {
   return (
     <PublicHomeView
       site={site}
-      onOpenChatGate={handleOpenChatGate}
-      onOpenAdmin={() => {
-        setView('admin');
-        window.scrollTo({ top: 0 });
-      }}
+      selectedSection={route.selectedSection}
+      onSelectSection={openSection}
+      onBackHome={goHome}
+      onOpenChatGate={openChatView}
+      onOpenAdmin={openAdminView}
     />
   );
 }

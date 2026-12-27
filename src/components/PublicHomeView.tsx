@@ -1,536 +1,623 @@
-import { useState } from 'react';
-import { ArrowRight, Lock, Menu, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowUp,
+  Home,
+  Lock,
+  Menu,
+  MessageSquare,
+  Search,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import type { PublicSitePayload, SectionKey } from '../shared/types';
 import { ContentItemCard, ResilientImage } from './ContentRenderer';
-import { AlHudaLogo } from './AlHudaLogo';
+import { toBengaliDigits } from '../lib/api';
 
 interface PublicHomeViewProps {
   site: PublicSitePayload;
+  selectedSection: SectionKey | null;
+  onSelectSection: (key: SectionKey) => void;
+  onBackHome: () => void;
   onOpenChatGate: () => void;
   onOpenAdmin: () => void;
 }
 
-export function PublicHomeView({ site, onOpenChatGate, onOpenAdmin }: PublicHomeViewProps) {
-  const [selectedSection, setSelectedSection] = useState<SectionKey | 'all'>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+interface TopicCardDef {
+  key: SectionKey;
+  title: string;
+  subtitle: string;
+  icon: string;
+}
+
+/**
+ * Presentation mapping for the 8 homepage cards from the requested screenshot.
+ * Each card maps 1:1 to an original AL-HUDA SectionKey — all existing content,
+ * section designs, cover images, drafts/publish toggles and Admin CMS stay intact.
+ */
+export const TOPIC_CARD_DEFS: TopicCardDef[] = [
+  { key: 'niyat', title: 'নামাজের বিবরণ', subtitle: 'নামাজ শিক্ষা', icon: '🕌' },
+  { key: 'wudu', title: 'ওজুর বিবরণ', subtitle: 'ওজু শিক্ষা', icon: '💧' },
+  { key: 'surah', title: 'সূরা', subtitle: 'সূরা ও তিলাওয়াত', icon: '📖' },
+  { key: 'dua', title: 'দোয়া', subtitle: 'প্রয়োজনীয় দোয়া', icon: '🤲' },
+  { key: 'rakat', title: 'রাকাত', subtitle: 'নামাজের রাকাত', icon: '🧎' },
+  { key: 'meaning', title: 'অর্থ', subtitle: 'বাংলা অর্থ', icon: '📚' },
+  { key: 'rules', title: 'সুন্নত ওয়াজিব', subtitle: 'মাসআলা শিক্ষা', icon: '☪️' },
+  { key: 'contact', title: 'যোগাযোগ', subtitle: 'অ্যাডমিনের সঙ্গে যোগাযোগ', icon: '✉️' },
+];
+
+function jumpToTop(): void {
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+}
+
+export function PublicHomeView({
+  site,
+  selectedSection,
+  onSelectSection,
+  onBackHome,
+  onOpenChatGate,
+  onOpenAdmin,
+}: PublicHomeViewProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [detailQuery, setDetailQuery] = useState('');
 
   const { home, sections, items, chatStatus } = site;
 
-  const query = searchQuery.trim().toLowerCase();
-  const visibleSections =
-    selectedSection === 'all'
-      ? sections
-      : sections.filter((s) => s.key === selectedSection);
-
-  const scrollToSection = (key: SectionKey) => {
-    setSelectedSection(key);
+  useEffect(() => {
+    setDetailQuery('');
     setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    jumpToTop();
+  }, [selectedSection]);
+
+  const publishedSectionKeys = useMemo(() => new Set(sections.map((s) => s.key)), [sections]);
+
+  // Homepage shows the 8 screenshot cards in the exact screenshot order.
+  // Sections hidden (unpublished) by admin from Admin Panel are automatically hidden here too.
+  const homeCards = useMemo(
+    () => TOPIC_CARD_DEFS.filter((c) => publishedSectionKeys.has(c.key)),
+    [publishedSectionKeys]
+  );
+
+  const activeSection = selectedSection
+    ? sections.find((s) => s.key === selectedSection) || null
+    : null;
+  const activeCardDef = selectedSection
+    ? TOPIC_CARD_DEFS.find((c) => c.key === selectedSection) || null
+    : null;
+
+  const scrollToCards = () => {
+    setMobileMenuOpen(false);
+    document.getElementById('topics-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const accent = home.globalAccentColor || '#0B3B2C';
+
   return (
-    <div
-      className="min-h-screen flex flex-col"
-      style={{ backgroundColor: home.globalBackgroundColor || '#F7F5F0' }}
-    >
-      {/* Top Bar — Strict 3-Zone Contract */}
-      <header className="sticky top-0 z-40 bg-[#FAF6EE]/95 backdrop-blur-sm border-b border-[#E3DAC5]">
-        <div className="max-w-7xl mx-auto px-5 md:px-8 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Single-line Wordmark + Arabic Logo */}
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedSection('all');
-              setSearchQuery('');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3B2C] rounded"
-          >
-            <AlHudaLogo variant="dark" compact />
-          </button>
-
-          {/* Zone 2: 4 concise single-line nav links */}
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#3E3A34]">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedSection('all');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="hover:text-[#0F3D2E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              হোম
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedSection('all');
-                document.getElementById('directory')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="hover:text-[#0F3D2E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              বিষয়সমূহ
-            </button>
-            <button
-              type="button"
-              onClick={onOpenChatGate}
-              className="hover:text-[#0F3D2E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              অ্যাডমিন যোগাযোগ
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' })
-              }
-              className="hover:text-[#0F3D2E] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              পরিচিতি
-            </button>
-          </nav>
-
-          {/* Zone 3: 1 primary action */}
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={onOpenAdmin}
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-md text-[#F7F5F0] transition-opacity hover:opacity-90 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#0F3D2E]"
-              style={{ backgroundColor: home.globalAccentColor || '#0F3D2E' }}
-            >
-              <Lock className="w-3.5 h-3.5" strokeWidth={2} />
-              অ্যাডমিন প্যানেল
-            </button>
-
+    <div className="min-h-screen flex flex-col bg-[#F3F4F6] text-[#181816] font-bn-sans">
+      {/* Compact top bar: circular menu button (screenshot hint), brand, admin shortcut */}
+      <header className="sticky top-0 z-40 bg-[#F3F4F6]/92 backdrop-blur-md border-b border-[#E5E7EB]/80">
+        <div className="max-w-[940px] mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="md:hidden p-2 rounded-md border border-[#E4DED2] text-[#181816] cursor-pointer"
-              aria-label="মেনু"
+              aria-label={mobileMenuOpen ? 'মেনু বন্ধ করুন' : 'মেনু খুলুন'}
+              aria-expanded={mobileMenuOpen}
+              className="w-10 h-10 rounded-full bg-white border border-[#E2E5E9] shadow-sm flex items-center justify-center text-[#1F2937] hover:bg-[#F8FAF9] transition-colors cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
+            {selectedSection !== null && (
+              <button
+                type="button"
+                onClick={onBackHome}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1F5C43] hover:underline cursor-pointer"
+              >
+                <Home className="w-4 h-4" />
+                <span>হোম</span>
+              </button>
+            )}
           </div>
+
+          <button
+            type="button"
+            onClick={onBackHome}
+            className="font-latin-display text-xl sm:text-2xl font-bold tracking-wider text-[#1E5C43] cursor-pointer select-none"
+            aria-label="AL-HUDA হোমপেজ"
+          >
+            {home.brandName || 'AL-HUDA'}
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenAdmin}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white border border-[#DDE5E0] text-xs font-semibold text-[#1F5C43] hover:border-[#2E7D5B] shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Lock className="w-3.5 h-3.5" />
+            <span className="inline">অ্যাডমিন</span>
+          </button>
         </div>
 
-        {/* Mobile Dropdown Navigation */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[#E4DED2] bg-[#F7F5F0] px-5 py-4 space-y-3">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedSection('all');
-                setMobileMenuOpen(false);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="block w-full text-left py-2 text-sm font-medium text-[#181816]"
-            >
-              হোম
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedSection('all');
-                setMobileMenuOpen(false);
-                document.getElementById('directory')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="block w-full text-left py-2 text-sm font-medium text-[#181816]"
-            >
-              বিষয়সমূহ
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenChatGate();
-              }}
-              className="block w-full text-left py-2 text-sm font-medium text-[#0F3D2E]"
-            >
-              অ্যাডমিন যোগাযোগ
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="block w-full text-left py-2 text-sm font-medium text-[#181816]"
-            >
-              পরিচিতি
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenAdmin();
-              }}
-              className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-md text-[#F7F5F0]"
-              style={{ backgroundColor: home.globalAccentColor || '#0F3D2E' }}
-            >
-              <Lock className="w-4 h-4" />
-              অ্যাডমিন প্যানেল
-            </button>
+          <div className="border-t border-[#E5E7EB] bg-white shadow-lg">
+            <div className="max-w-[940px] mx-auto px-4 sm:px-6 py-4 space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onBackHome();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#EEF5F1] text-[#155A3C] text-xs font-semibold cursor-pointer"
+                >
+                  <Home className="w-3.5 h-3.5" />
+                  হোমপেজ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenChatGate();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#F4F6F8] text-[#1F2937] text-xs font-semibold cursor-pointer"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  পাসওয়ার্ড চ্যাট
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenAdmin();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#F4F6F8] text-[#1F2937] text-xs font-semibold cursor-pointer"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  অ্যাডমিন প্যানেল
+                </button>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold text-[#6B7280] mb-2">বিষয়সমূহে সরাসরি প্রবেশ</p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {TOPIC_CARD_DEFS.filter((c) => publishedSectionKeys.has(c.key)).map((card) => (
+                    <button
+                      key={card.key}
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        onSelectSection(card.key);
+                      }}
+                      className={`text-left flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                        selectedSection === card.key
+                          ? 'border-[#2E7D5B] bg-[#EEF6F1] text-[#145A3C]'
+                          : 'border-[#E5E7EB] bg-[#FAFBFC] text-[#1F2937] hover:border-[#9CC9B4]'
+                      }`}
+                    >
+                      <span aria-hidden="true" className="text-base">
+                        {card.icon}
+                      </span>
+                      <span className="truncate">{card.title}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </header>
 
-      {/* Optional Admin Announcement Banner */}
+      {/* Admin announcement banner (feature preserved) */}
       {home.announcementText && (
-        <div
-          className="text-center text-sm py-2.5 px-4 text-[#F7F5F0]"
-          style={{ backgroundColor: home.globalAccentColor || '#0F3D2E' }}
-        >
+        <div className="text-center text-xs sm:text-sm py-2.5 px-4 text-white" style={{ backgroundColor: accent }}>
           {home.announcementText}
         </div>
       )}
 
-      {/* Editorial Hero Split */}
-      <section className="border-b border-[#E4DED2]">
-        <div className="max-w-7xl mx-auto px-5 md:px-8 py-12 md:py-16 lg:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
-            <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
-              {home.heroEyebrow && (
-                <p className="text-sm font-medium tracking-wide text-[#8C6A2E]">
-                  {home.heroEyebrow}
-                </p>
-              )}
-              <h1 className="font-bn-serif text-3xl sm:text-4xl lg:text-[2.75rem] font-semibold leading-[1.22] text-[#181816] text-balance">
-                {home.heroTitle}
-              </h1>
-              <p className="text-base md:text-lg leading-relaxed text-[#4E4A42] max-w-xl">
-                {home.heroDescription}
-              </p>
-
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    document.getElementById('directory')?.scrollIntoView({ behavior: 'smooth' })
-                  }
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-md text-sm font-semibold text-[#F7F5F0] transition-opacity hover:opacity-90 cursor-pointer whitespace-nowrap"
-                  style={{ backgroundColor: home.globalAccentColor || '#0F3D2E' }}
-                >
-                  {home.heroPrimaryCta}
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenChatGate}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-md text-sm font-semibold border border-[#CFC7B7] text-[#181816] hover:bg-[#EBE6DC]/70 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Lock className="w-4 h-4 text-[#0F3D2E]" />
-                  {home.heroSecondaryCta}
-                </button>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6">
-              <div className="overflow-hidden rounded-lg border border-[#E4DED2] h-full min-h-[280px] lg:min-h-[420px]">
-                <ResilientImage
-                  src={home.heroImage}
-                  alt={home.brandSubtitle}
-                  fallbackTitle={home.brandName}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 8-Section Editorial Directory */}
-      <section id="directory" className="border-b border-[#E4DED2] bg-[#F2EFE8]/70">
-        <div className="max-w-7xl mx-auto px-5 md:px-8 py-12 md:py-16 space-y-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-            <div className="space-y-1.5">
-              <p className="text-xs font-medium tracking-wide text-[#8C6A2E]">
-                সম্পূর্ণ সূচিপত্র · ৮টি বিভাগ
-              </p>
-              <h2 className="font-bn-serif text-2xl md:text-3xl font-semibold text-[#181816]">
-                বিষয়ভিত্তিক নির্দেশিকা
-              </h2>
-            </div>
-
-            <div className="relative w-full md:w-80">
-              <Search className="w-4 h-4 text-[#6B665C] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="সূরা, দোয়া, নিয়ত বা ওজু খুঁজুন..."
-                className="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-[#DCD5C7] rounded-md text-[#181816] placeholder:text-[#8A8478] focus:outline-none focus:ring-2 focus:ring-[#0F3D2E]/30 focus:border-[#0F3D2E]"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {sections.map((section) => {
-              const sectionCount = items.filter((i) => i.sectionKey === section.key).length;
-              const isContact = section.key === 'contact';
-              return (
-                <button
-                  key={section.key}
-                  type="button"
-                  onClick={() => (isContact ? onOpenChatGate() : scrollToSection(section.key))}
-                  className="group text-left bg-white border border-[#E4DED2] rounded-lg p-5 hover:border-[#0F3D2E] transition-colors cursor-pointer flex flex-col justify-between gap-4"
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs text-[#8C6A2E] font-medium tabular-nums">
-                      <span>{section.numberLabel}.</span>
-                      <span className="text-[#6B665C]">
-                        {isContact ? 'পাসওয়ার্ড সুরক্ষিত' : `${sectionCount}টি পাঠ`}
-                      </span>
-                    </div>
-                    <h3 className="font-bn-serif text-lg font-semibold text-[#181816] group-hover:text-[#0F3D2E] transition-colors">
-                      {section.title}
-                    </h3>
-                    <p className="text-sm text-[#5C5850] leading-relaxed line-clamp-2">
-                      {section.subtitle}
-                    </p>
-                  </div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F3D2E]">
-                    <span>{isContact ? 'প্রবেশ করুন' : 'বিস্তারিত পড়ুন'}</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Interactive Filter Tabs */}
-          <div className="flex flex-wrap items-center gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setSelectedSection('all')}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                selectedSection === 'all'
-                  ? 'bg-[#0F3D2E] text-[#F7F5F0]'
-                  : 'bg-white border border-[#E4DED2] text-[#3E3A34] hover:border-[#0F3D2E]'
-              }`}
+      {selectedSection === null ? (
+        /* ======================= CARD-BASED HOMEPAGE ======================= */
+        <main className="flex-1 w-full max-w-[940px] mx-auto px-4 sm:px-6 pt-3.5 sm:pt-6 pb-8">
+          {/* Green gradient banner — screenshot layout */}
+          <section
+            className="relative overflow-hidden rounded-[20px] sm:rounded-[22px] px-4 py-7 sm:py-10 text-center shadow-sm"
+            style={{
+              background:
+                'linear-gradient(180deg, #cfe0d7 0%, #9ec8b2 30%, #5ea582 64%, #256c4e 100%)',
+            }}
+          >
+            <h1
+              className="font-bn-sans text-[28px] sm:text-[36px] font-bold tracking-[0.07em] text-white"
+              style={{ textShadow: '0 1px 6px rgba(18, 68, 48, 0.22)' }}
             >
-              সব বিভাগ
-            </button>
-            {sections.map((s) => (
-              <button
-                key={s.key}
-                type="button"
-                onClick={() => setSelectedSection(s.key)}
-                className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                  selectedSection === s.key
-                    ? 'bg-[#0F3D2E] text-[#F7F5F0]'
-                    : 'bg-white border border-[#E4DED2] text-[#3E3A34] hover:border-[#0F3D2E]'
-                }`}
-              >
-                {s.shortTitle}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
+              {home.brandName || 'AL-HUDA'}
+            </h1>
+            <p className="mt-2 sm:mt-2.5 text-[15px] sm:text-[18px] font-medium text-white/95">ইসলামিক জ্ঞান ও শিক্ষা</p>
+            <p className="mt-1.5 sm:mt-2 font-bn-serif text-[22px] sm:text-[27px] font-semibold text-white leading-snug">
+              সঠিকভাবে দ্বীন শিখুন
+            </p>
+          </section>
 
-      {/* Main 8 CMS-Controlled Sections */}
-      <main className="flex-1">
-        {visibleSections.map((section) => {
-          const sectionItems = items
-            .filter((i) => i.sectionKey === section.key)
-            .filter((i) => {
-              if (!query) return true;
-              const haystack = [
-                i.title,
-                i.subtitle,
-                i.category,
-                i.arabicText,
-                i.banglaPronunciation,
-                i.banglaMeaning,
-                ...i.bodyParagraphs.map((p) => p.text),
-              ]
-                .filter(Boolean)
-                .join(' ')
-                .toLowerCase();
-              return haystack.includes(query);
-            });
-
-          if (query && sectionItems.length === 0 && section.key !== 'contact') {
-            return null;
-          }
-
-          const d = section.design;
-          const isContact = section.key === 'contact';
-
-          return (
-            <section
-              key={section.key}
-              id={`section-${section.key}`}
-              className="border-b transition-colors duration-200"
-              style={{
-                backgroundColor: d.backgroundColor,
-                borderColor: d.borderColor,
-              }}
-            >
-              <div className="max-w-7xl mx-auto px-5 md:px-8 py-14 md:py-20 space-y-10">
-                {/* Section Header */}
-                <div
-                  className={`grid grid-cols-1 gap-8 items-center ${
-                    section.coverImage ? 'lg:grid-cols-12' : ''
-                  }`}
-                >
-                  <div
-                    className={`space-y-3 ${section.coverImage ? 'lg:col-span-7' : 'max-w-3xl'} ${
-                      d.textAlign === 'center' && !section.coverImage ? 'mx-auto text-center' : ''
-                    }`}
-                    style={{
-                      textAlign: section.coverImage ? 'left' : d.textAlign,
-                    }}
+          {/* 8 Topic Cards — 2 columns on mobile like screenshot, 4 on desktop */}
+          <section id="topics-grid" aria-label="বিষয়সমূহ" className="scroll-mt-20 mt-4 sm:mt-6">
+            {homeCards.length > 0 ? (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
+                {homeCards.map((card) => (
+                  <button
+                    key={card.key}
+                    type="button"
+                    onClick={() => onSelectSection(card.key)}
+                    aria-label={`${card.title} — বিস্তারিত দেখুন`}
+                    className="group flex flex-col items-start text-left bg-white rounded-[18px] border border-[#E2E5E9] p-3.5 sm:p-6 shadow-[0_1px_3px_rgba(16,24,40,0.04)] hover:border-[#7FB89C] hover:shadow-[0_10px_26px_rgba(30,92,67,0.10)] active:scale-[0.985] transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2E7D5B]"
                   >
-                    <p
-                      className="text-xs font-semibold tracking-wider opacity-80"
-                      style={{ color: isContact ? '#E8CFA0' : '#8C6A2E' }}
-                    >
-                      {section.numberLabel}. {section.shortTitle}
-                    </p>
-                    <h2
-                      className="font-bn-serif text-3xl md:text-4xl font-semibold leading-tight"
-                      style={{ color: d.titleColor }}
-                    >
-                      {section.title}
+                    <span className="text-[30px] sm:text-[40px] leading-none select-none" aria-hidden="true">
+                      {card.icon}
+                    </span>
+                    <h2 className="mt-3 sm:mt-4 text-[16px] sm:text-[21px] font-bold leading-[1.3] text-[#14181D] group-hover:text-[#145A3C] transition-colors">
+                      {card.title}
                     </h2>
-                    <p
-                      className="text-base md:text-lg leading-relaxed opacity-90"
-                      style={{ color: d.banglaColor }}
-                    >
-                      {section.description}
+                    <p className="mt-2 sm:mt-2.5 text-[12px] sm:text-[14.5px] leading-[1.4] text-[#4B5563]">
+                      {card.subtitle}
                     </p>
-                  </div>
-
-                  {section.coverImage && (
-                    <div className="lg:col-span-5">
-                      <div
-                        className="overflow-hidden rounded-lg border"
-                        style={{ borderColor: d.borderColor }}
-                      >
-                        <ResilientImage
-                          src={section.coverImage}
-                          alt={section.title}
-                          fallbackTitle={section.title}
-                          className="w-full h-56 md:h-64 object-cover"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Section Items */}
-                {sectionItems.length > 0 ? (
-                  <div
-                    className={`grid grid-cols-1 gap-6 ${
-                      section.key === 'surah' || section.key === 'dua' || section.key === 'niyat'
-                        ? 'lg:grid-cols-2'
-                        : 'lg:grid-cols-3'
-                    } ${isContact ? 'lg:grid-cols-1 max-w-3xl mx-auto' : ''}`}
-                  >
-                    {sectionItems.map((item) => (
-                      <ContentItemCard key={item.id} item={item} design={d} />
-                    ))}
-                  </div>
-                ) : !isContact ? (
-                  <div
-                    className="rounded-lg border p-8 text-center text-sm opacity-80"
-                    style={{
-                      borderColor: d.borderColor,
-                      backgroundColor: d.cardColor,
-                      color: d.meaningColor,
-                    }}
-                  >
-                    এই বিভাগে এখনো কোনো প্রকাশিত বিষয়বস্তু যোগ করা হয়নি।
-                  </div>
-                ) : null}
-
-                {/* Special Action Callout for Section 08: Admin Contact / Password Entry */}
-                {isContact && (
-                  <div
-                    className="max-w-3xl mx-auto rounded-lg border p-8 md:p-10 text-center space-y-5"
-                    style={{
-                      backgroundColor: d.cardColor,
-                      borderColor: d.borderColor,
-                    }}
-                  >
-                    <div className="inline-flex items-center justify-center w-12 h-12 rounded-full border border-[#E8CFA0]/40 text-[#E8CFA0] mx-auto">
-                      <Lock className="w-5 h-5" />
-                    </div>
-                    <h3
-                      className="font-bn-serif text-2xl font-semibold"
-                      style={{ color: d.titleColor }}
-                    >
-                      {home.contactHeadline}
-                    </h3>
-                    <p
-                      className="text-sm md:text-base leading-relaxed max-w-xl mx-auto"
-                      style={{ color: d.banglaColor }}
-                    >
-                      {home.contactDescription}
-                    </p>
-                    <div className="pt-2">
-                      <button
-                        type="button"
-                        onClick={onOpenChatGate}
-                        className="inline-flex items-center gap-2 px-7 py-3.5 rounded-md text-sm font-semibold bg-[#E8CFA0] text-[#0F3D2E] hover:bg-[#f0dcba] transition-colors cursor-pointer whitespace-nowrap"
-                      >
-                        <Lock className="w-4 h-4" />
-                        {home.contactButtonLabel}
-                      </button>
-                    </div>
-                    <p className="text-xs opacity-75" style={{ color: d.meaningColor }}>
-                      {!chatStatus.enabled
-                        ? 'বর্তমানে অ্যাডমিন চ্যাট প্রবেশ সাময়িকভাবে বন্ধ রেখেছেন।'
-                        : !chatStatus.passwordConfigured
-                        ? 'অ্যাডমিন প্যানেল থেকে চ্যাট প্রবেশ পাসওয়ার্ড এখনো নির্ধারণ করা হয়নি।'
-                        : 'সঠিক শেয়ার্ড পাসওয়ার্ড দিয়ে প্রবেশ করলে আপনার জন্য একটি আলাদা ব্যক্তিগত চ্যাট সেশন তৈরি হবে।'}
-                    </p>
-                  </div>
-                )}
+                    <span className="mt-auto pt-3.5 sm:pt-4 inline-flex items-center gap-1.5 text-[13px] sm:text-[15px] font-medium text-[#176643]">
+                      <span>বিস্তারিত দেখুন</span>
+                      <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1">
+                        →
+                      </span>
+                    </span>
+                  </button>
+                ))}
               </div>
-            </section>
-          );
-        })}
-      </main>
+            ) : (
+              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-8 text-center text-sm text-[#5C5850]">
+                বর্তমানে কোনো বিষয় প্রকাশিত নেই। অ্যাডমিন প্যানেল থেকে বিষয় প্রকাশ করলে এখানে কার্ড দেখাবে।
+              </div>
+            )}
+          </section>
 
-      {/* About & Quiet Footer */}
-      <footer id="about" className="bg-[#F2EFE8] border-t border-[#E4DED2]">
-        <div className="max-w-7xl mx-auto px-5 md:px-8 py-12 md:py-16">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[#DCD5C7]">
-            <div className="md:col-span-7 space-y-3">
-              <AlHudaLogo variant="dark" />
-              <h3 className="font-bn-serif text-lg font-semibold text-[#181816]">
-                {home.aboutTitle}
-              </h3>
-              <p className="text-sm leading-relaxed text-[#4E4A42] max-w-2xl">
-                {home.aboutText}
-              </p>
+          {/* Compact About / original hero content card — keeps all original CMS texts & hero image */}
+          <section id="about" className="mt-5 sm:mt-7 bg-white rounded-2xl border border-[#E5E7EB] p-4 sm:p-6">
+            <div className="grid grid-cols-1 sm:grid-cols-[148px_1fr] gap-4 items-start">
+              {home.heroImage && (
+                <div className="overflow-hidden rounded-xl border border-[#E5E7EB] h-32 sm:h-[120px]">
+                  <ResilientImage
+                    src={home.heroImage}
+                    alt={home.brandName}
+                    fallbackTitle={home.brandName}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
+              <div className={home.heroImage ? '' : 'sm:col-span-2'}>
+                {home.heroEyebrow && (
+                  <p className="text-[11px] sm:text-xs font-semibold text-[#2B6E50]">{home.heroEyebrow}</p>
+                )}
+                <h2 className="mt-1 font-bn-serif text-base sm:text-xl font-semibold text-[#1F2937] leading-snug">
+                  {home.heroTitle}
+                </h2>
+                {home.heroDescription && (
+                  <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-[#5B6270]">{home.heroDescription}</p>
+                )}
+                {home.aboutText && (
+                  <p className="mt-2 text-xs sm:text-[13px] leading-relaxed text-[#6B7280]">{home.aboutText}</p>
+                )}
+                <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={scrollToCards}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white cursor-pointer"
+                    style={{ backgroundColor: accent }}
+                  >
+                    {home.heroPrimaryCta || 'বিষয়সমূহ পড়ুন'}
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenChatGate}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#F3F5F4] text-[#1F5C43] border border-[#DCE8E1] hover:bg-[#E9F2EC] transition-colors cursor-pointer"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    {home.heroSecondaryCta || 'অ্যাডমিন যোগাযোগ'}
+                  </button>
+                </div>
+              </div>
             </div>
-            <div className="md:col-span-5 md:text-right flex flex-col md:items-end justify-end gap-3">
+          </section>
+
+          {/* Quiet footer */}
+          <footer className="mt-6 pt-5 border-t border-[#E2E5E9] text-center space-y-2">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs font-medium">
               <button
                 type="button"
                 onClick={onOpenChatGate}
-                className="text-sm font-medium text-[#0F3D2E] hover:underline cursor-pointer"
+                className="text-[#1F5C43] hover:underline cursor-pointer"
               >
                 অ্যাডমিন যোগাযোগ (পাসওয়ার্ড চ্যাট)
               </button>
-              <button
-                type="button"
-                onClick={onOpenAdmin}
-                className="text-sm font-medium text-[#5C5850] hover:text-[#181816] hover:underline cursor-pointer"
-              >
+              <button type="button" onClick={onOpenAdmin} className="text-[#5C5850] hover:text-[#181816] cursor-pointer">
                 অ্যাডমিন ড্যাশবোর্ডে প্রবেশ
               </button>
             </div>
+            <p className="text-[11px] sm:text-xs text-[#6B7280]">{home.footerText}</p>
+          </footer>
+        </main>
+      ) : (
+        /* ======================= DEDICATED DETAIL PAGE ======================= */
+        /* Only the selected topic's section & items are rendered here. */
+        <main className="flex-1 w-full max-w-[960px] mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-12">
+          {/* Back / Home navigation bar */}
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <button
+              type="button"
+              onClick={onBackHome}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#DCE2E8] text-[#1F2937] text-sm font-semibold shadow-xs hover:border-[#2E7D5B] hover:text-[#145A3C] hover:bg-[#F6FBF8] transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4 text-[#1F6B4C]" />
+              হোমপেজে ফিরে যান
+            </button>
+
+            <div className="flex items-center gap-1.5 text-xs text-[#6B7280]">
+              <button type="button" onClick={onBackHome} className="hover:text-[#145A3C] hover:underline cursor-pointer">
+                হোম
+              </button>
+              <span aria-hidden="true">/</span>
+              <span className="font-semibold text-[#374151]">{activeCardDef?.title || 'বিষয়'}</span>
+            </div>
           </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#6B665C]">
-            <span>{home.footerText}</span>
-            <span>{home.brandSubtitle}</span>
-          </div>
-        </div>
-      </footer>
+          {!activeSection || !activeCardDef ? (
+            <div className="mt-5 bg-white rounded-2xl border border-[#E5E7EB] p-8 sm:p-12 text-center space-y-4">
+              <p className="text-3xl" aria-hidden="true">
+                🔒
+              </p>
+              <h1 className="font-bn-serif text-xl font-semibold text-[#1F2937]">এই বিষয়টি বর্তমানে প্রকাশিত নেই</h1>
+              <p className="text-sm text-[#5C5850]">বিষয়টি অ্যাডমিন সাময়িকভাবে লুকিয়ে রেখেছেন অথবা সরিয়ে দিয়েছেন।</p>
+              <button
+                type="button"
+                onClick={onBackHome}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1E5C43] text-white text-sm font-semibold cursor-pointer"
+              >
+                <Home className="w-4 h-4" />
+                হোমপেজে ফিরে যান
+              </button>
+            </div>
+          ) : (
+            <DetailSectionContent
+              section={activeSection}
+              cardDef={activeCardDef}
+              items={items.filter((i) => i.sectionKey === activeSection.key)}
+              detailQuery={detailQuery}
+              setDetailQuery={setDetailQuery}
+              home={home}
+              chatStatus={chatStatus}
+              onOpenChatGate={onOpenChatGate}
+              onBackHome={onBackHome}
+            />
+          )}
+        </main>
+      )}
     </div>
+  );
+}
+
+function DetailSectionContent({
+  section,
+  cardDef,
+  items,
+  detailQuery,
+  setDetailQuery,
+  home,
+  chatStatus,
+  onOpenChatGate,
+  onBackHome,
+}: {
+  section: PublicSitePayload['sections'][number];
+  cardDef: TopicCardDef;
+  items: PublicSitePayload['items'];
+  detailQuery: string;
+  setDetailQuery: (v: string) => void;
+  home: PublicSitePayload['home'];
+  chatStatus: PublicSitePayload['chatStatus'];
+  onOpenChatGate: () => void;
+  onBackHome: () => void;
+}) {
+  const d = section.design;
+  const isContact = section.key === 'contact';
+  const isDark = section.key === 'contact';
+
+  const query = detailQuery.trim().toLowerCase();
+  const sectionItems = items.filter((item) => {
+    if (!query) return true;
+    const haystack = [
+      item.title,
+      item.subtitle,
+      item.category,
+      item.arabicText,
+      item.banglaPronunciation,
+      item.banglaMeaning,
+      ...item.bodyParagraphs.map((p) => p.text),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(query);
+  });
+
+  const wideGrid = section.key === 'surah' || section.key === 'dua' || section.key === 'niyat';
+
+  return (
+    <>
+      <section
+        className="mt-4 sm:mt-5 rounded-[20px] border px-4 py-6 sm:px-8 sm:py-9 shadow-xs transition-colors duration-200"
+        style={{ backgroundColor: d.backgroundColor, borderColor: d.borderColor }}
+      >
+        {/* Section header */}
+        <div className={`space-y-3 ${section.coverImage ? 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-center space-y-0' : ''}`}>
+          <div className={section.coverImage ? 'lg:col-span-7 space-y-3' : 'max-w-3xl space-y-3'}>
+            <div className="flex items-center gap-3 flex-wrap">
+              <span
+                className="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white border text-[32px] sm:text-[36px] shadow-xs select-none"
+                style={{ borderColor: d.borderColor }}
+                aria-hidden="true"
+              >
+                {cardDef.icon}
+              </span>
+              <div>
+                <p className="text-xs font-semibold" style={{ color: isDark ? '#E8CFA0' : d.meaningColor }}>
+                  {cardDef.subtitle}
+                </p>
+                <p className="text-xs mt-0.5" style={{ color: isDark ? '#D6CCB6' : d.meaningColor }}>
+                  বিস্তারিত পাঠসমূহ
+                </p>
+              </div>
+            </div>
+
+            <h1
+              className="font-bn-serif text-[26px] sm:text-[34px] font-bold leading-tight pt-1"
+              style={{ color: d.titleColor }}
+            >
+              {cardDef.title}
+            </h1>
+
+            {section.title && section.title !== cardDef.title && (
+              <p className="text-base sm:text-lg font-semibold" style={{ color: d.titleColor }}>
+                {section.title}
+              </p>
+            )}
+            {section.subtitle && (
+              <p className="text-sm sm:text-base" style={{ color: isDark ? '#D6CCB6' : d.meaningColor }}>
+                {section.subtitle}
+              </p>
+            )}
+            {section.description && (
+              <p className="text-sm sm:text-base leading-relaxed" style={{ color: d.banglaColor }}>
+                {section.description}
+              </p>
+            )}
+          </div>
+
+          {section.coverImage && (
+            <div className="lg:col-span-5">
+              <div className="overflow-hidden rounded-xl border" style={{ borderColor: d.borderColor }}>
+                <ResilientImage
+                  src={section.coverImage}
+                  alt={section.title}
+                  fallbackTitle={section.title}
+                  className="w-full h-52 sm:h-60 object-cover"
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Only THIS section's items — never any other topic's lessons */}
+        {!isContact && (
+          <div className="mt-7 pt-5 border-t space-y-5" style={{ borderColor: d.borderColor }}>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-sm font-semibold" style={{ color: d.titleColor }}>
+                মোট {toBengaliDigits(sectionItems.length)}টি পাঠ
+                {query ? ` (${toBengaliDigits(items.length)}টির মধ্যে)` : ''}
+              </p>
+
+              {items.length >= 4 && (
+                <div className="relative w-full sm:w-72">
+                  <Search
+                    className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none opacity-60"
+                    style={{ color: d.meaningColor }}
+                  />
+                  <input
+                    type="text"
+                    value={detailQuery}
+                    onChange={(e) => setDetailQuery(e.target.value)}
+                    placeholder="এই বিষয়ের মধ্যে খুঁজুন..."
+                    aria-label={`${cardDef.title} বিষয়ে খুঁজুন`}
+                    className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border focus:outline-none focus:ring-2 focus:ring-[#2E7D5B]/30"
+                    style={{
+                      backgroundColor: d.cardColor,
+                      color: d.banglaColor,
+                      borderColor: d.borderColor,
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+
+            {sectionItems.length > 0 ? (
+              <div className={`grid grid-cols-1 gap-5 ${wideGrid ? 'lg:grid-cols-2' : 'md:grid-cols-2'}`}>
+                {sectionItems.map((item) => (
+                  <ContentItemCard key={item.id} item={item} design={d} />
+                ))}
+              </div>
+            ) : (
+              <div
+                className="rounded-xl border p-8 text-center text-sm"
+                style={{ borderColor: d.borderColor, backgroundColor: d.cardColor, color: d.meaningColor }}
+              >
+                {query
+                  ? 'এই বিষয়ের মধ্যে খোঁজা তথ্য পাওয়া যায়নি।'
+                  : 'এই বিভাগে এখনো কোনো প্রকাশিত বিষয়বস্তু যোগ করা হয়নি।'}
+              </div>
+            )}
+          </div>
+        )}
+
+        {isContact && (
+          <div className="mt-7 pt-6 border-t space-y-6" style={{ borderColor: d.borderColor }}>
+            {items.length > 0 && (
+              <div className="grid grid-cols-1 lg:grid-cols-1 gap-5 max-w-3xl mx-auto">
+                {items.map((item) => (
+                  <ContentItemCard key={item.id} item={item} design={d} />
+                ))}
+              </div>
+            )}
+
+            {/* Original Section 08 Password-Protected Chat CTA */}
+            <div
+              className="max-w-3xl mx-auto rounded-xl border p-6 sm:p-10 text-center space-y-4"
+              style={{ backgroundColor: d.cardColor, borderColor: d.borderColor }}
+            >
+              <div className="inline-flex items-center justify-center w-12 h-12 rounded-full border border-[#E8CFA0]/40 text-[#E8CFA0] mx-auto">
+                <Lock className="w-5 h-5" />
+              </div>
+              <h2 className="font-bn-serif text-xl sm:text-2xl font-semibold" style={{ color: d.titleColor }}>
+                {home.contactHeadline}
+              </h2>
+              <p className="text-sm sm:text-base leading-relaxed max-w-xl mx-auto" style={{ color: d.banglaColor }}>
+                {home.contactDescription}
+              </p>
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={onOpenChatGate}
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg text-sm font-semibold bg-[#E8CFA0] text-[#0F3D2E] hover:bg-[#f0dcba] transition-colors cursor-pointer"
+                >
+                  <Lock className="w-4 h-4" />
+                  {home.contactButtonLabel}
+                </button>
+              </div>
+              <p className="text-xs opacity-80" style={{ color: d.meaningColor }}>
+                {!chatStatus.enabled
+                  ? 'বর্তমানে অ্যাডমিন চ্যাট প্রবেশ সাময়িকভাবে বন্ধ রেখেছেন।'
+                  : !chatStatus.passwordConfigured
+                  ? 'অ্যাডমিন প্যানেল থেকে চ্যাট প্রবেশ পাসওয়ার্ড এখনো নির্ধারণ করা হয়নি।'
+                  : 'সঠিক শেয়ার্ড পাসওয়ার্ড দিয়ে প্রবেশ করলে আপনার জন্য একটি আলাদা ব্যক্তিগত চ্যাট সেশন তৈরি হবে।'}
+              </p>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Bottom Back/Home bar */}
+      <div className="mt-5 bg-white rounded-2xl border border-[#E5E7EB] px-4 py-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+        <p className="text-xs sm:text-sm text-[#5B6270]">অন্য বিষয় পড়তে হোমপেজের কার্ড তালিকায় ফিরে যান।</p>
+        <button
+          type="button"
+          onClick={onBackHome}
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#1E5C43] text-white text-sm font-semibold hover:opacity-95 transition-opacity cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          হোমপেজে ফিরে যান
+        </button>
+      </div>
+    </>
   );
 }
