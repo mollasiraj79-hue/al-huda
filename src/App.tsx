@@ -65,6 +65,31 @@ export default function App() {
     displayName: string;
   } | null>(null);
 
+  useEffect(() => {
+
+    const onChatExit = () => {
+
+      const nextRoute = parseRouteFromHash(window.location.hash);
+
+      if (route.view === "chat" && nextRoute.view !== "chat" && chatToken) {
+
+        apiRequest("/api/chat/logout", { method: "POST" }, chatToken).catch(() => {});
+
+        setChatToken(null);
+
+        setChatUser(null);
+
+      }
+
+    };
+
+    window.addEventListener("popstate", onChatExit);
+
+    return () => window.removeEventListener("popstate", onChatExit);
+
+  }, [route.view, chatToken]);
+
+
   // Browser / Android hardware Back & Forward support between Home, Detail, Chat and Admin
   useEffect(() => {
     const onPopState = () => {
@@ -119,6 +144,25 @@ export default function App() {
       setLoading(false);
     }
   }, []);
+
+  const exitChatToHome = useCallback(async () => {
+
+    if (chatToken) {
+
+      await apiRequest("/api/chat/logout", { method: "POST" }, chatToken).catch(() => {});
+
+    }
+
+    setChatToken(null);
+
+    setChatUser(null);
+
+    fetchSite();
+
+    goHome();
+
+  }, [chatToken, fetchSite, goHome]);
+
 
   const openChatView = useCallback(() => {
     fetchSite();
@@ -246,7 +290,7 @@ export default function App() {
       site={site}
       selectedSection={route.selectedSection}
       onSelectSection={openSection}
-      onBackHome={goHome}
+      onBackHome={exitChatToHome}
       onOpenChatGate={openChatView}
       onOpenAdmin={openAdminView}
     />
