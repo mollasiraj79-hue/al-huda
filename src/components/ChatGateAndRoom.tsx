@@ -909,27 +909,33 @@ export function ChatGateAndRoom({
               </p>
             </div>
 
-            {revokedNotice && (
-              
-      {/* সরাসরি কমপ্যাক্ট পাসওয়ার্ড যাচাই কার্ড */}
-      <div className="min-h-[65vh] flex flex-col items-center justify-center px-4 py-8">
-        <div className="bg-white rounded-3xl shadow-2xl border border-amber-100 max-w-md w-full p-6 sm:p-8 text-center relative overflow-hidden">
-          
-          <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-emerald-700 via-amber-500 to-emerald-800"></div>
+            {true && (
+              <div className="rounded-md border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{revokedNotice}</span>
+              </div>
+            )}
 
+            {!chatStatus.enabled ? (
+              <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800 space-y-1 text-center">
+                <p className="font-semibold">চ্যাট প্রবেশ সাময়িকভাবে বন্ধ আছে</p>
+                <p className="text-xs">অ্যাডমিন পুনরায় চালু না করা পর্যন্ত চ্যাটে প্রবেশ করা যাবে না।</p>
+              </div>
+            ) : !chatStatus.passwordConfigured ? (
+              <div className="min-h-[60vh] flex flex-col items-center justify-center px-4 py-8">
+        <div className="bg-white rounded-3xl shadow-2xl border border-amber-100 max-w-md w-full p-6 sm:p-8 text-center relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-emerald-700 via-amber-500 to-emerald-800"></div>
           <div className="w-16 h-16 bg-[#064e3b] text-amber-300 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-emerald-900/20">
             <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
           </div>
-
           <h2 className="text-2xl font-bold text-gray-900 mb-2 font-serif">
             অ্যাডমিন যোগাযোগ — পাসওয়ার্ড যাচাই
           </h2>
           <p className="text-sm text-gray-600 mb-6 leading-relaxed">
             ব্যক্তিগত চ্যাটে প্রবেশ করতে অ্যাডমিন প্রদত্ত নির্ধারিত শেয়ার্ড পাসওয়ার্ডটি লিখুন।
           </p>
-
           <form onSubmit={handleUnlock} className="space-y-4 text-left">
             <div>
               <input
@@ -942,35 +948,30 @@ export function ChatGateAndRoom({
                 required
               />
             </div>
-
-            {Boolean(error) && (
+            {error && (
               <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm text-center font-medium">
                 {error}
               </div>
             )}
-
             <button
               type="submit"
-              disabled={Boolean(loading) || !password || !password.trim()}
+              disabled={isSubmitting || !password.trim()}
               className="w-full py-3.5 px-6 bg-[#064e3b] hover:bg-[#04382a] text-amber-100 font-semibold rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
-              <span>{loading ? 'যাচাই হচ্ছে...' : 'পাসওয়ার্ড নিশ্চিত করুন'}</span>
+              <span>{isSubmitting ? 'যাচাই হচ্ছে...' : 'পাসওয়ার্ড নিশ্চিত করুন'}</span>
               <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
               </svg>
             </button>
           </form>
-
           <div className="mt-6 pt-5 border-t border-gray-100 text-xs text-gray-500 flex items-center justify-center space-x-2">
             <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-emerald-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
             <span>পাসওয়ার্ডটি নিরাপদভাবে সার্ভার-সাইডে যাচাই করা হয়</span>
           </div>
-
         </div>
       </div>
-
             ) : (
               <form onSubmit={handleEnterSubmit} className="space-y-4">
                 <div>
