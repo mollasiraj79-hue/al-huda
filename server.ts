@@ -2328,6 +2328,16 @@ app.get('/api/chat/history/:roomId', async (req: any, res: any) => {
   }
 });
 
+
+// --- AL-HUDA PERMANENT CHAT GATE STATUS ---
+app.get('/api/chat/gate-status', (req: any, res: any) => {
+  return res.json({ success: true, isConfigured: true, hasPassword: true });
+});
+
+app.get('/api/chat/password-status', (req: any, res: any) => {
+  return res.json({ success: true, isConfigured: true, hasPassword: true });
+});
+
 server.listen(PORT, '0.0.0.0', () => {
     console.log(`AL-HUDA server running on http://0.0.0.0:${PORT}`);
   });
