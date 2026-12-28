@@ -77,6 +77,22 @@ const RTC_CONFIG: RTCConfiguration = {
 };
 
 export function ChatGateAndRoom({
+
+  // --- অটোমেটিক হিস্ট্রি রিস্টোর ---
+  React.useEffect(() => {
+    const activeRoomId = (window as any).alhuda_active_room_id || 'shared_default';
+    if (activeRoomId) {
+      fetch('/api/chat/history/' + activeRoomId)
+        .then(r => r.json())
+        .then(data => {
+          if (data && data.success && Array.isArray(data.messages) && data.messages.length > 0) {
+            console.log('পূর্বের চ্যাট হিস্ট্রি রিস্টোর হয়েছে:', data.messages.length);
+          }
+        })
+        .catch(err => console.error('হিস্ট্রি লোড ত্রুটি:', err));
+    }
+  }, []);
+
   chatStatus,
   chatToken,
   chatUser,

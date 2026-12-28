@@ -2307,6 +2307,27 @@ app.post('/api/chat/shared/send', async (req: any, res: any) => {
   }
 });
 
+
+// --- AL-HUDA PERSISTENT CHAT HISTORY API ---
+app.get('/api/chat/history/:roomId', async (req: any, res: any) => {
+  try {
+    const { roomId } = req.params;
+    const dbModule = await import('./server/db.js').catch(() => import('./server/db'));
+    
+    let messages: any[] = [];
+    if ((dbModule as any).getSharedMessages) {
+      messages = (dbModule as any).getSharedMessages(roomId, 'all');
+    } else if ((dbModule as any).sharedMessages && (dbModule as any).sharedMessages.has(roomId)) {
+      messages = (dbModule as any).sharedMessages.get(roomId);
+    }
+    
+    return res.json({ success: true, messages: messages || [] });
+  } catch (err) {
+    console.error('History fetch error:', err);
+    return res.status(500).json({ success: false, messages: [] });
+  }
+});
+
 server.listen(PORT, '0.0.0.0', () => {
     console.log(`AL-HUDA server running on http://0.0.0.0:${PORT}`);
   });

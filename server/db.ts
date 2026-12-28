@@ -265,7 +265,8 @@ export function saveSharedMessage(roomId: string, message: any): boolean {
   return true;
 }
 
-export function getSharedMessages(roomId: string, userId: string): any[] {
+export function getSharedMessages(roomId: string, userId?: string): any[] {
   const msgs = sharedMessages.get(roomId) || [];
+  if (!userId || userId === 'all') return msgs;
   return msgs.filter(m => !m.deletedFor || !m.deletedFor.includes(userId));
 }
