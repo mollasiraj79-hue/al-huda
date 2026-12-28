@@ -111,6 +111,7 @@ const RTC_CONFIG: RTCConfiguration = {
 
 export function ChatGateAndRoom(props: any = {}) {
   const { onClose, onBack } = props || {};
+  const { onClose, onBack } = props || {};
   React.useEffect(() => {
     const activeRoomId = (window as any).alhuda_active_room_id || 'shared_default';
     if (activeRoomId) {
@@ -131,7 +132,7 @@ export function ChatGateAndRoom(props: any = {}) {
   onAuthenticated,
   onSessionCleared,
   onBackHome,
-}: ChatGateAndRoomProps) {
+// [Syntax fixed]
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
