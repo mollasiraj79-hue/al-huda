@@ -1,3 +1,20 @@
+
+  // --- পার্মানেন্ট হিস্ট্রি লোডার ---
+  const loadPermanentHistory = React.useCallback(async (targetRoomId: string) => {
+    try {
+      const res = await fetch('/api/chat/shared/messages/' + targetRoomId);
+      const data = await res.json();
+      if (data && data.success && Array.isArray(data.messages)) {
+        // লোকাল মেসেজ স্টেটে সার্ভার হিস্ট্রি ইনজেক্ট করা
+        if (typeof (window as any).__alhuda_set_messages === 'function') {
+          (window as any).__alhuda_set_messages(data.messages);
+        }
+      }
+    } catch (e) {
+      console.error('History load failed:', e);
+    }
+  }, []);
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,

@@ -2338,6 +2338,58 @@ app.get('/api/chat/password-status', (req: any, res: any) => {
   return res.json({ success: true, isConfigured: true, hasPassword: true });
 });
 
+
+// --- PERMANENT SHARED CHAT APIS ---
+app.post('/api/chat/shared/send', async (req: any, res: any) => {
+  try {
+    const { roomId, message } = req.body;
+    if (!roomId || !message) return res.status(400).json({ success: false });
+
+    const db = await import('./server/db.js').catch(() => import('./server/db'));
+    if ((db as any).saveSharedMessagePermanent) {
+      (db as any).saveSharedMessagePermanent(roomId, message);
+    }
+
+    // লাইভ সকেটে পুশ
+    const wssInstance = (global as any).sharedWss || (global as any).wss;
+    if (wssInstance && wssInstance.clients) {
+      wssInstance.clients.forEach((client: any) => {
+        if (client.readyState === 1 && (client.sharedRoomId === roomId || client.isAdmin)) {
+          client.send(JSON.stringify({ type: 'shared_chat_message', roomId, message }));
+        }
+      });
+    }
+
+    return res.json({ success: true, message });
+  } catch (err) {
+    return res.status(500).json({ success: false });
+  }
+});
+
+app.get('/api/chat/shared/messages/:roomId', async (req: any, res: any) => {
+  try {
+    const { roomId } = req.params;
+    const db = await import('./server/db.js').catch(() => import('./server/db'));
+    const messages = (db as any).getSharedMessagesPermanent ? 
+      (db as any).getSharedMessagesPermanent(roomId) : [];
+    return res.json({ success: true, messages });
+  } catch (err) {
+    return res.status(500).json({ success: false, messages: [] });
+  }
+});
+
+app.get('/api/chat/history/:roomId', async (req: any, res: any) => {
+  try {
+    const { roomId } = req.params;
+    const db = await import('./server/db.js').catch(() => import('./server/db'));
+    const messages = (db as any).getSharedMessagesPermanent ? 
+      (db as any).getSharedMessagesPermanent(roomId) : [];
+    return res.json({ success: true, messages });
+  } catch (err) {
+    return res.status(500).json({ success: false, messages: [] });
+  }
+});
+
 server.listen(PORT, '0.0.0.0', () => {
     console.log(`AL-HUDA server running on http://0.0.0.0:${PORT}`);
   });

@@ -270,3 +270,47 @@ export function getSharedMessages(roomId: string, userId?: string): any[] {
   if (!userId || userId === 'all') return msgs;
   return msgs.filter(m => !m.deletedFor || !m.deletedFor.includes(userId));
 }
+
+// --- PERMANENT FILE-BASED STORAGE FOR SHARED CHAT ---
+import fs from 'fs';
+import path from 'path';
+
+const STORE_PATH = path.join(process.cwd(), 'server/data/shared_chat_store.json');
+
+function loadStore() {
+  try {
+    if (fs.existsSync(STORE_PATH)) {
+      return JSON.parse(fs.readFileSync(STORE_PATH, 'utf8'));
+    }
+  } catch (e) {}
+  return { rooms: {}, messages: {} };
+}
+
+function saveStore(data: any) {
+  try {
+    const dir = path.dirname(STORE_PATH);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(STORE_PATH, JSON.stringify(data, null, 2), 'utf8');
+  } catch (e) {
+    console.error('Failed to save store:', e);
+  }
+}
+
+export function saveSharedMessagePermanent(roomId: string, message: any) {
+  const store = loadStore();
+  if (!store.messages[roomId]) {
+    store.messages[roomId] = [];
+  }
+  // ডুপ্লিকেট মেসেজ রোধ
+  const exists = store.messages[roomId].some((m: any) => m.id === message.id);
+  if (!exists) {
+    store.messages[roomId].push(message);
+    saveStore(store);
+  }
+  return true;
+}
+
+export function getSharedMessagesPermanent(roomId: string): any[] {
+  const store = loadStore();
+  return store.messages[roomId] || [];
+}
