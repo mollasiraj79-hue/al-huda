@@ -209,3 +209,63 @@ export function addSecurityLog(
     db.logs = db.logs.slice(0, 150);
   }
 }
+
+
+// --- AL-HUDA STRICT 2-MEMBER SHARED ROOM LOGIC ---
+export const sharedRooms: Map<string, {
+  roomId: string;
+  passwordHash: string;
+  members: string[];
+  createdAt: number;
+  lastActivity: number;
+  isLocked: boolean;
+}> = new Map();
+
+export const sharedMessages: Map<string, any[]> = new Map();
+
+export function getOrCreateSharedRoom(passwordHash: string, userId: string): { success: boolean; room?: any; error?: string } {
+  let foundRoom = Array.from(sharedRooms.values()).find(r => r.passwordHash === passwordHash);
+  
+  if (!foundRoom) {
+    const roomId = 'shared_' + Buffer.from(passwordHash).toString('hex').substring(0, 16);
+    foundRoom = {
+      roomId,
+      passwordHash,
+      members: [userId],
+      createdAt: Date.now(),
+      lastActivity: Date.now(),
+      isLocked: false
+    };
+    sharedRooms.set(roomId, foundRoom);
+    return { success: true, room: foundRoom };
+  }
+  
+  if (foundRoom.members.includes(userId)) {
+    return { success: true, room: foundRoom };
+  }
+  
+  if (foundRoom.members.length < 2) {
+    foundRoom.members.push(userId);
+    foundRoom.lastActivity = Date.now();
+    return { success: true, room: foundRoom };
+  }
+  
+  return { 
+    success: false, 
+    error: 'এই চ্যাট রুমে ইতোমধ্যে সর্বোচ্চ ২ জন সদস্য যুক্ত আছেন। তৃতীয় কারও প্রবেশাধিকার নেই।' 
+  };
+}
+
+export function saveSharedMessage(roomId: string, message: any): boolean {
+  if (!sharedMessages.has(roomId)) {
+    sharedMessages.set(roomId, []);
+  }
+  const msgs = sharedMessages.get(roomId)!;
+  msgs.push(message);
+  return true;
+}
+
+export function getSharedMessages(roomId: string, userId: string): any[] {
+  const msgs = sharedMessages.get(roomId) || [];
+  return msgs.filter(m => !m.deletedFor || !m.deletedFor.includes(userId));
+}

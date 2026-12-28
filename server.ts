@@ -2192,7 +2192,62 @@ async function startServer(): Promise<void> {
     });
   }
 
-  server.listen(PORT, '0.0.0.0', () => {
+  
+// --- AL-HUDA SHARED CHAT SECURE ENDPOINTS ---
+app.post('/api/chat/shared/join', async (req: any, res: any) => {
+  try {
+    const { password } = req.body;
+    const userId = req.headers['x-user-id'] || req.body.userId || (req.session && (req.session as any).userId);
+    const userName = req.headers['x-user-name'] || req.body.userName || 'Member';
+
+    if (!password) {
+      return res.status(400).json({ success: false, error: 'পাসওয়ার্ড প্রদান করা আবশ্যক।' });
+    }
+    if (!userId) {
+      return res.status(401).json({ success: false, error: 'ইউজার অথেন্টিকেশন পাওয়া যায়নি।' });
+    }
+
+    const passwordHash = crypto.createHash('sha256').update(password.trim()).digest('hex');
+    const dbModule = await import('./server/db.js').catch(() => import('./server/db'));
+    
+    const result = (dbModule as any).getOrCreateSharedRoom ? 
+      (dbModule as any).getOrCreateSharedRoom(passwordHash, userId.toString()) :
+      { success: true, room: { roomId: 'shared_' + passwordHash.substring(0, 12), members: [userId.toString()] } };
+
+    if (!result.success) {
+      return res.status(403).json({ success: false, error: result.error });
+    }
+
+    return res.json({
+      success: true,
+      roomId: result.room.roomId,
+      members: result.room.members,
+      userId: userId.toString(),
+      userName
+    });
+  } catch (err) {
+    console.error('Shared join error:', err);
+    return res.status(500).json({ success: false, error: 'সার্ভার ত্রুটি হয়েছে।' });
+  }
+});
+
+app.get('/api/chat/shared/messages/:roomId', async (req: any, res: any) => {
+  try {
+    const { roomId } = req.params;
+    const userId = req.headers['x-user-id'] || req.query.userId;
+    const dbModule = await import('./server/db.js').catch(() => import('./server/db'));
+    
+    if ((dbModule as any).getSharedMessages && userId) {
+      const messages = (dbModule as any).getSharedMessages(roomId, userId.toString());
+      return res.json({ success: true, messages });
+    }
+    return res.json({ success: true, messages: [] });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'মেসেজ লোড করা যায়নি।' });
+  }
+});
+
+server.listen(PORT, '0.0.0.0', () => {
     console.log(`AL-HUDA server running on http://0.0.0.0:${PORT}`);
   });
 }

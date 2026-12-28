@@ -222,7 +222,11 @@ export function ChatGateAndRoom({
       setPassword('');
       requestNotificationPermissionQuietly();
       onAuthenticated(res.token, res.user);
-    } catch (err) {
+    } catch (err: any) {
+        if (err?.response?.status === 403 || err?.message?.includes('সর্বোচ্চ ২ জন')) {
+          alert('এই চ্যাট রুমে ইতোমধ্যে সর্বোচ্চ ২ জন সদস্য যুক্ত আছেন। তৃতীয় কারও প্রবেশাধিকার নেই।');
+          return;
+        }
       setError(err instanceof Error ? err.message : 'প্রবেশ করা যায়নি।');
     } finally {
       setSubmitting(false);

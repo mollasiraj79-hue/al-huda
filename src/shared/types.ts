@@ -228,3 +228,35 @@ export interface AuthStateResponse {
   adminEnvConfigured: boolean;
   suggestedAdminEmail: string;
 }
+
+// --- AL-HUDA SHARED CHAT TYPES ---
+export interface SharedRoomSession {
+  roomId: string;
+  passwordHash: string;
+  members: string[]; // সর্বোচ্চ ২ জন সদস্যের User ID
+  createdAt: number;
+  lastActivity: number;
+  isLocked: boolean;
+}
+
+export interface SharedChatMessage {
+  id: string;
+  roomId: string;
+  senderId: string;
+  senderName: string;
+  senderAvatar?: string;
+  text?: string;
+  mediaUrl?: string;
+  mediaType?: 'image' | 'video' | 'audio' | 'file' | 'voice';
+  fileName?: string;
+  fileSize?: number;
+  timestamp: number;
+  deliveredTo: string[];
+  seenBy: string[];
+  reactions?: Record<string, string[]>;
+  replyToId?: string;
+  isEdited?: boolean;
+  isPinned?: boolean;
+  deletedFor?: string[];
+  isDeletedForEveryone?: boolean;
+}
