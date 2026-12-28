@@ -954,64 +954,39 @@ export function ChatGateAndRoom({
             </div>
 
             {revokedNotice && (
-              <div className="rounded-md border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{revokedNotice}</span>
+              
+            {/* পাসওয়ার্ড ইনপুট বক্স ও সাবমিট বাটন */}
+            <form onSubmit={handleUnlock} className="my-5 space-y-4">
+              <div className="relative">
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="এখানে পাসওয়ার্ড লিখুন..."
+                  className="w-full px-4 py-3.5 rounded-xl border border-gray-300 text-center text-lg tracking-wider focus:outline-none focus:ring-2 focus:ring-[#064e3b] focus:border-transparent transition shadow-inner bg-gray-50 focus:bg-white"
+                  autoFocus
+                  required
+                />
               </div>
-            )}
 
-            {!chatStatus.enabled ? (
-              <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800 space-y-1 text-center">
-                <p className="font-semibold">চ্যাট প্রবেশ সাময়িকভাবে বন্ধ আছে</p>
-                <p className="text-xs">অ্যাডমিন পুনরায় চালু না করা পর্যন্ত চ্যাটে প্রবেশ করা যাবে না।</p>
-              </div>
-            ) : !chatStatus.passwordConfigured ? (
-              <div className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 space-y-1 text-center">
-                <p className="font-semibold">চ্যাট পাসওয়ার্ড এখনো নির্ধারণ করা হয়নি</p>
-                <p className="text-xs">
-                  অ্যাডমিন ড্যাশবোর্ডের &ldquo;চ্যাট পাসওয়ার্ড সেটিংস&rdquo; থেকে পাসওয়ার্ড সেট করলে এই প্রবেশদ্বার সক্রিয় হবে।
-                </p>
-              </div>
-            ) : (
-              <form onSubmit={handleEnterSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-[#3E3A34] mb-1.5">
-                    আপনার নাম (ব্যক্তিগত সেশন পরিচয়ের জন্য)
-                  </label>
-                  <input
-                    type="text"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="যেমন: আব্দুল্লাহ"
-                    maxLength={60}
-                    className="w-full px-3.5 py-2.5 text-sm border border-[#DCD5C7] rounded-md bg-white text-[#161614] focus:outline-none focus:ring-2 focus:ring-[#0B3B2C]/30 focus:border-[#0B3B2C]"
-                  />
+              {error && (
+                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm">
+                  {error}
                 </div>
+              )}
 
-                <div>
-                  <label className="block text-xs font-semibold text-[#3E3A34] mb-1.5">
-                    শেয়ার্ড চ্যাট পাসওয়ার্ড
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="পাসওয়ার্ড লিখুন"
-                      autoComplete="off"
-                      required
-                      className="w-full pl-3.5 pr-11 py-2.5 text-sm border border-[#DCD5C7] rounded-md bg-white text-[#161614] focus:outline-none focus:ring-2 focus:ring-[#0B3B2C]/30 focus:border-[#0B3B2C]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#5C5850] hover:text-[#161614] cursor-pointer"
-                      aria-label={showPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
+              <button
+                type="submit"
+                disabled={isSubmitting || !password.trim()}
+                className="w-full py-3.5 px-6 bg-[#064e3b] hover:bg-[#04382a] text-amber-100 font-semibold rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <span>{isSubmitting ? 'যাচাই করা হচ্ছে...' : 'পাসওয়ার্ড নিশ্চিত করুন'}</span>
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                </svg>
+              </button>
+            </form>
+  
 
                 {error && (
                   <div className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800 flex items-center gap-2">
