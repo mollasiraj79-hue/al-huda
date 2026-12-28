@@ -96,12 +96,7 @@ export function ChatGateAndRoom({
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [adminProfile, setAdminProfile] = useState<ChatProfile>({
     userId: 'admin',
-    displayName: 'অ্যাডমিন — AL-HUDA (الهدى)',
-    bio: '',
-    online: false,
-    lastSeenAt: null,
-  });
-  const [ownProfile, setOwnProfile] = useState<ChatProfile | null>(null);
+    displayName: 'পার্টনার — (শেয়ার্ড রুম)<ChatProfile | null>(null);
   const [adminTyping, setAdminTyping] = useState(false);
 
   // Composer state

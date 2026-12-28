@@ -1,3 +1,28 @@
+
+// --- SHARED CHAT REALTIME WEBSOCKET BRIDGE ---
+export function handleSharedChatWebSocket(ws: any, data: any, allClients: Set<any>) {
+  if (data.type === 'join_shared_room') {
+    ws.sharedRoomId = data.roomId;
+    ws.userId = data.userId;
+    ws.isAdmin = data.isAdmin || false;
+    console.log(`User ${data.userId} joined shared room: ${data.roomId}`);
+  } else if (data.type === 'shared_chat_message') {
+    const targetRoomId = data.roomId || ws.sharedRoomId;
+    if (targetRoomId) {
+      // ওই রুমে যুক্ত সকল ক্লায়েন্ট এবং এডমিনদের কাছে লাইভ ব্রডকাস্ট
+      allClients.forEach((client: any) => {
+        if (client.readyState === 1 && (client.sharedRoomId === targetRoomId || client.isAdmin)) {
+          client.send(JSON.stringify({
+            type: 'shared_chat_message',
+            message: data.message,
+            roomId: targetRoomId
+          }));
+        }
+      });
+    }
+  }
+}
+
 import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import http from 'node:http';
@@ -2064,6 +2089,7 @@ async function startServer(): Promise<void> {
   loadDb();
   const server = http.createServer(app);
   const wss = new WebSocketServer({ server, path: '/ws' });
+(global as any).sharedWss = wss;
 
   wss.on('connection', (ws) => {
     let authedClient: ConnectedSocket | null = null;
@@ -2244,6 +2270,40 @@ app.get('/api/chat/shared/messages/:roomId', async (req: any, res: any) => {
     return res.json({ success: true, messages: [] });
   } catch (err) {
     return res.status(500).json({ success: false, error: 'মেসেজ লোড করা যায়নি।' });
+  }
+});
+
+
+// --- AL-HUDA GUARANTEED SHARED CHAT SYNC ---
+app.post('/api/chat/shared/send', async (req: any, res: any) => {
+  try {
+    const { roomId, message } = req.body;
+    if (!roomId || !message) {
+      return res.status(400).json({ success: false, error: 'তথ্য অসম্পূর্ণ।' });
+    }
+
+    const dbModule = await import('./server/db.js').catch(() => import('./server/db'));
+    if ((dbModule as any).saveSharedMessage) {
+      (dbModule as any).saveSharedMessage(roomId, message);
+    }
+
+    // গ্লোবাল সকেটে ব্রডকাস্ট
+    const wssInstance = (global as any).sharedWss || (global as any).wss;
+    if (wssInstance && wssInstance.clients) {
+      wssInstance.clients.forEach((client: any) => {
+        if (client.readyState === 1 && (client.sharedRoomId === roomId || client.isAdmin)) {
+          client.send(JSON.stringify({
+            type: 'shared_chat_message',
+            roomId,
+            message
+          }));
+        }
+      });
+    }
+
+    return res.json({ success: true, message });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'মেসেজ পাঠানো যায়নি।' });
   }
 });
 
