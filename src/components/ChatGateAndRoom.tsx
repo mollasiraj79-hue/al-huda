@@ -1,36 +1,3 @@
-
-// --- AL-HUDA PERMANENT DEVICE IDENTITY ---
-function getOrCreateDeviceUserId(): string {
-  try {
-    const existingId = localStorage.getItem('alhuda_permanent_user_id');
-    if (existingId && existingId.startsWith('usr_')) {
-      return existingId;
-    }
-    const newId = 'usr_' + Math.random().toString(36).substring(2, 8) + '_' + Date.now().toString(36);
-    localStorage.setItem('alhuda_permanent_user_id', newId);
-    return newId;
-  } catch (e) {
-    return 'usr_guest_' + Date.now();
-  }
-}
-
-
-  // --- পার্মানেন্ট হিস্ট্রি লোডার ---
-  const loadPermanentHistory = React.useCallback(async (targetRoomId: string) => {
-    try {
-      const res = await fetch('/api/chat/shared/messages/' + targetRoomId);
-      const data = await res.json();
-      if (data && data.success && Array.isArray(data.messages)) {
-        // লোকাল মেসেজ স্টেটে সার্ভার হিস্ট্রি ইনজেক্ট করা
-        if (typeof (window as any).__alhuda_set_messages === 'function') {
-          (window as any).__alhuda_set_messages(data.messages);
-        }
-      }
-    } catch (e) {
-      console.error('History load failed:', e);
-    }
-  }, []);
-
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -109,30 +76,14 @@ const RTC_CONFIG: RTCConfiguration = {
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
 };
 
-export function ChatGateAndRoom(props: any = {}) {
-  const { onClose, onBack } = props || {};
-  const { onClose, onBack } = props || {};
-  React.useEffect(() => {
-    const activeRoomId = (window as any).alhuda_active_room_id || 'shared_default';
-    if (activeRoomId) {
-      fetch('/api/chat/history/' + activeRoomId)
-        .then(r => r.json())
-        .then(data => {
-          if (data && data.success && Array.isArray(data.messages) && data.messages.length > 0) {
-            console.log('পূর্বের চ্যাট হিস্ট্রি রিস্টোর হয়েছে:', data.messages.length);
-          }
-        })
-        .catch(err => console.error('হিস্ট্রি লোড ত্রুটি:', err));
-    }
-  }, []);
-
+export function ChatGateAndRoom({
   chatStatus,
   chatToken,
   chatUser,
   onAuthenticated,
   onSessionCleared,
   onBackHome,
-// [Syntax fixed]
+}: ChatGateAndRoomProps) {
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -145,7 +96,12 @@ export function ChatGateAndRoom(props: any = {}) {
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [adminProfile, setAdminProfile] = useState<ChatProfile>({
     userId: 'admin',
-    displayName: 'পার্টনার — (শেয়ার্ড রুম)<ChatProfile | null>(null);
+    displayName: 'অ্যাডমিন — AL-HUDA (الهدى)',
+    bio: '',
+    online: false,
+    lastSeenAt: null,
+  });
+  const [ownProfile, setOwnProfile] = useState<ChatProfile | null>(null);
   const [adminTyping, setAdminTyping] = useState(false);
 
   // Composer state
@@ -955,38 +911,106 @@ export function ChatGateAndRoom(props: any = {}) {
 
             {revokedNotice && (
               
-            {/* পাসওয়ার্ড ইনপুট বক্স ও সাবমিট বাটন */}
-            <form onSubmit={handleUnlock} className="my-5 space-y-4">
-              <div className="relative">
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="এখানে পাসওয়ার্ড লিখুন..."
-                  className="w-full px-4 py-3.5 rounded-xl border border-gray-300 text-center text-lg tracking-wider focus:outline-none focus:ring-2 focus:ring-[#064e3b] focus:border-transparent transition shadow-inner bg-gray-50 focus:bg-white"
-                  autoFocus
-                  required
-                />
+      {/* সরাসরি কমপ্যাক্ট পাসওয়ার্ড যাচাই কার্ড */}
+      <div className="min-h-[65vh] flex flex-col items-center justify-center px-4 py-8">
+        <div className="bg-white rounded-3xl shadow-2xl border border-amber-100 max-w-md w-full p-6 sm:p-8 text-center relative overflow-hidden">
+          
+          <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-emerald-700 via-amber-500 to-emerald-800"></div>
+
+          <div className="w-16 h-16 bg-[#064e3b] text-amber-300 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-emerald-900/20">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+
+          <h2 className="text-2xl font-bold text-gray-900 mb-2 font-serif">
+            অ্যাডমিন যোগাযোগ — পাসওয়ার্ড যাচাই
+          </h2>
+          <p className="text-sm text-gray-600 mb-6 leading-relaxed">
+            ব্যক্তিগত চ্যাটে প্রবেশ করতে অ্যাডমিন প্রদত্ত নির্ধারিত শেয়ার্ড পাসওয়ার্ডটি লিখুন।
+          </p>
+
+          <form onSubmit={handleUnlock} className="space-y-4 text-left">
+            <div>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="এখানে পাসওয়ার্ড লিখুন..."
+                className="w-full px-4 py-3.5 rounded-xl border border-gray-300 text-center text-lg tracking-wider focus:outline-none focus:ring-2 focus:ring-[#064e3b] focus:border-transparent transition shadow-inner bg-gray-50 focus:bg-white text-gray-800"
+                autoFocus
+                required
+              />
+            </div>
+
+            {Boolean(error) && (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm text-center font-medium">
+                {error}
               </div>
+            )}
 
-              {error && (
-                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm">
-                  {error}
+            <button
+              type="submit"
+              disabled={Boolean(loading) || !password || !password.trim()}
+              className="w-full py-3.5 px-6 bg-[#064e3b] hover:bg-[#04382a] text-amber-100 font-semibold rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <span>{loading ? 'যাচাই হচ্ছে...' : 'পাসওয়ার্ড নিশ্চিত করুন'}</span>
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
+            </button>
+          </form>
+
+          <div className="mt-6 pt-5 border-t border-gray-100 text-xs text-gray-500 flex items-center justify-center space-x-2">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-emerald-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+            <span>পাসওয়ার্ডটি নিরাপদভাবে সার্ভার-সাইডে যাচাই করা হয়</span>
+          </div>
+
+        </div>
+      </div>
+
+            ) : (
+              <form onSubmit={handleEnterSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#3E3A34] mb-1.5">
+                    আপনার নাম (ব্যক্তিগত সেশন পরিচয়ের জন্য)
+                  </label>
+                  <input
+                    type="text"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="যেমন: আব্দুল্লাহ"
+                    maxLength={60}
+                    className="w-full px-3.5 py-2.5 text-sm border border-[#DCD5C7] rounded-md bg-white text-[#161614] focus:outline-none focus:ring-2 focus:ring-[#0B3B2C]/30 focus:border-[#0B3B2C]"
+                  />
                 </div>
-              )}
 
-              <button
-                type="submit"
-                disabled={isSubmitting || !password.trim()}
-                className="w-full py-3.5 px-6 bg-[#064e3b] hover:bg-[#04382a] text-amber-100 font-semibold rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <span>{isSubmitting ? 'যাচাই করা হচ্ছে...' : 'পাসওয়ার্ড নিশ্চিত করুন'}</span>
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                </svg>
-              </button>
-            </form>
-  
+                <div>
+                  <label className="block text-xs font-semibold text-[#3E3A34] mb-1.5">
+                    শেয়ার্ড চ্যাট পাসওয়ার্ড
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="পাসওয়ার্ড লিখুন"
+                      autoComplete="off"
+                      required
+                      className="w-full pl-3.5 pr-11 py-2.5 text-sm border border-[#DCD5C7] rounded-md bg-white text-[#161614] focus:outline-none focus:ring-2 focus:ring-[#0B3B2C]/30 focus:border-[#0B3B2C]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#5C5850] hover:text-[#161614] cursor-pointer"
+                      aria-label={showPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
 
                 {error && (
                   <div className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800 flex items-center gap-2">
