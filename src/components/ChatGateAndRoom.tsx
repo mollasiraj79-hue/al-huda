@@ -109,9 +109,8 @@ const RTC_CONFIG: RTCConfiguration = {
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
 };
 
-export function ChatGateAndRoom({
-
-  // --- অটোমেটিক হিস্ট্রি রিস্টোর ---
+export function ChatGateAndRoom(props: any = {}) {
+  const { onClose, onBack } = props || {};
   React.useEffect(() => {
     const activeRoomId = (window as any).alhuda_active_room_id || 'shared_default';
     if (activeRoomId) {
