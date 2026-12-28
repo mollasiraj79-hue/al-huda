@@ -1,4 +1,20 @@
 
+// --- AL-HUDA PERMANENT DEVICE IDENTITY ---
+function getOrCreateDeviceUserId(): string {
+  try {
+    const existingId = localStorage.getItem('alhuda_permanent_user_id');
+    if (existingId && existingId.startsWith('usr_')) {
+      return existingId;
+    }
+    const newId = 'usr_' + Math.random().toString(36).substring(2, 8) + '_' + Date.now().toString(36);
+    localStorage.setItem('alhuda_permanent_user_id', newId);
+    return newId;
+  } catch (e) {
+    return 'usr_guest_' + Date.now();
+  }
+}
+
+
   // --- পার্মানেন্ট হিস্ট্রি লোডার ---
   const loadPermanentHistory = React.useCallback(async (targetRoomId: string) => {
     try {

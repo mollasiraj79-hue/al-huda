@@ -1,4 +1,18 @@
 
+// --- SINGLE THREAD MERGING LOGIC ---
+export const userThreadsMap: Map<string, string> = new Map(); // userId -> threadId
+
+export function resolveThreadForUser(userId: string): string {
+  if (!userId) return 'thread_guest';
+  if (userThreadsMap.has(userId)) {
+    return userThreadsMap.get(userId)!;
+  }
+  const threadId = 'thread_' + userId;
+  userThreadsMap.set(userId, threadId);
+  return threadId;
+}
+
+
 // --- SHARED CHAT REALTIME WEBSOCKET BRIDGE ---
 export function handleSharedChatWebSocket(ws: any, data: any, allClients: Set<any>) {
   if (data.type === 'join_shared_room') {
