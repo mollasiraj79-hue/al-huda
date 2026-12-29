@@ -1,4 +1,59 @@
 
+// ফিল্টার: ০ মেসেজের ফাঁকা রুম অ্যাডমিন ইনবক্সে দেখাবে না
+function filterEmptyRooms(roomList: any[]) {
+  return roomList.filter(r => {
+    if (!r) return false;
+    const name = (r.userName || r.name || "").trim().toLowerCase();
+    const count = Array.isArray(r.messages) ? r.messages.length : 0;
+    if ((name === "অতিথি ব্যবহারকারী" || name === "guest" || !name) && count === 0) {
+      return false;
+    }
+    return true;
+  });
+}
+
+
+// ========================================================
+// স্থায়ী এক ব্যক্তি এক রুম লজিক (Permanent Single User Room Lock)
+// ========================================================
+function getOrCreatePermanentRoom(userName: string, existingRooms: Map<string, any> | Record<string, any>, defaultData: any = {}) {
+  const normName = (userName || "").trim().toLowerCase();
+  const isMap = existingRooms instanceof Map;
+  const allRooms = isMap ? Array.from(existingRooms.values()) : Object.values(existingRooms);
+
+  // ১. অতিথি ব্যবহারকারী ছাড়া অন্য যেকোনো নামের ক্ষেত্রে পূর্বে রুম আছে কি না চেক
+  if (normName && normName !== "অতিথি ব্যবহারকারী" && normName !== "guest") {
+    for (const r of allRooms) {
+      if (r && (r.userName || r.name || "").trim().toLowerCase() === normName) {
+        return r; // আগের রুমেই ফিরিয়ে দাও, নতুন কক্ষ কখনোই তৈরি হবে না!
+      }
+    }
+  }
+
+  // ২. যদি একদম প্রথমবার আসে, তবে স্থায়ী আইডি তৈরি করো
+  const permanentId = normName && normName !== "অতিথি ব্যবহারকারী" 
+    ? "room_" + normName.replace(/[^a-z0-9]/g, "_")
+    : (defaultData.id || "room_" + Date.now());
+
+  const newRoom = {
+    id: permanentId,
+    userName: userName || "অতিথি ব্যবহারকারী",
+    messages: [],
+    createdAt: Date.now(),
+    lastSeen: Date.now(),
+    ...defaultData
+  };
+
+  if (isMap) {
+    existingRooms.set(permanentId, newRoom);
+  } else {
+    existingRooms[permanentId] = newRoom;
+  }
+
+  return newRoom;
+}
+
+
 // --- [AL-HUDA DEDUPLICATION & MERGE ENGINE] ---
 function sanitizeAndMergeRooms(roomList) {
   if (!Array.isArray(roomList)) return roomList;
