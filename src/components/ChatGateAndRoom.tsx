@@ -906,7 +906,7 @@ export function ChatGateAndRoom({
     return (
       <div className="min-h-[70vh] flex items-center justify-center p-4">
         <header className="border-b border-[#E3DAC5] bg-[#FAF6EE]">
-          <div className="max-w-4xl mx-auto px-5 md:px-8 h-16 flex items-center justify-between">
+          <div className="w-full max-w-sm mx-auto shadow-2xl p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center">
             <button
               type="button"
               onClick={onBackHome}
@@ -920,7 +920,7 @@ export function ChatGateAndRoom({
         </header>
 
         <main className="flex-1 flex items-center justify-center px-5 py-12">
-          <div className="w-full max-w-md bg-white border border-[#E3DAC5] rounded-lg p-7 md:p-9 space-y-6">
+          <div className="w-full max-w-sm mx-auto shadow-2xl p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center">
             <div className="space-y-2 text-center">
               <div className="w-12 h-12 rounded-full bg-[#0B3B2C] text-[#D9B663] flex items-center justify-center mx-auto">
                 <Lock className="w-5 h-5" />
@@ -947,7 +947,7 @@ export function ChatGateAndRoom({
               </div>
             ) : !chatStatus.passwordConfigured ? (
               <div className="min-h-[60vh] flex flex-col items-center justify-center px-4 py-8">
-        <div className="bg-white rounded-3xl shadow-2xl border border-amber-100 max-w-md w-full p-6 sm:p-8 text-center relative overflow-hidden">
+        <div className="w-full max-w-sm mx-auto shadow-2xl p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center">
           <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-emerald-700 via-amber-500 to-emerald-800"></div>
           <div className="w-16 h-16 bg-[#064e3b] text-amber-300 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-emerald-900/20">
             <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -1175,7 +1175,7 @@ export function ChatGateAndRoom({
       {/* Pinned Messages Banner */}
       {pinnedMessages.length > 0 && (
         <div className="bg-[#EFE8D8] border-b border-[#DCD1B8] px-4 py-2 shrink-0">
-          <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
+          <div className="w-full max-w-sm mx-auto shadow-2xl p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center">
             <button
               type="button"
               onClick={() => scrollToMessage(pinnedMessages[pinnedMessages.length - 1].id)}
@@ -1204,7 +1204,7 @@ export function ChatGateAndRoom({
       {/* Active / Incoming WebRTC Call Bar */}
       {callState !== 'idle' && (
         <div className="bg-[#124937] text-[#FAF6EE] px-4 md:px-6 py-4 border-b border-[#D9B663]/40 shrink-0">
-          <div className="max-w-3xl mx-auto space-y-3">
+          <div className="w-full max-w-sm mx-auto shadow-2xl p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="text-sm font-medium flex items-center gap-2">
                 {callState === 'incoming' && (
@@ -1267,7 +1267,7 @@ export function ChatGateAndRoom({
             </div>
 
             {callKind === 'video' && (
-              <div className="grid grid-cols-2 gap-3 max-w-lg">
+              <div className="w-full max-w-sm mx-auto shadow-2xl p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center">
                 <video
                   ref={localVideoRef}
                   autoPlay
@@ -1296,7 +1296,7 @@ export function ChatGateAndRoom({
 
       {/* Messages Area */}
       <main className="flex-1 overflow-visible px-3 md:px-8 py-5">
-        <div className="max-w-3xl mx-auto space-y-3.5">
+        <div className="w-full max-w-sm mx-auto shadow-2xl p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center">
           {callNotice && (
             <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900 flex items-center justify-between">
               <span>{callNotice}</span>
@@ -1560,7 +1560,7 @@ export function ChatGateAndRoom({
 
       {/* Composer */}
       <footer className="border-t border-[#E3DAC5] bg-white px-3 md:px-6 py-2.5 shrink-0">
-        <div className="max-w-3xl mx-auto space-y-2">
+        <div className="w-full max-w-sm mx-auto shadow-2xl p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center">
           {/* Reply Preview Bar */}
           {replyToMsg && (
             <div className="flex items-center justify-between gap-3 bg-[#FAF6EE] border-l-4 border-[#0B3B2C] rounded px-3 py-2 text-xs">
@@ -1726,7 +1726,7 @@ export function ChatGateAndRoom({
           onClick={() => setActiveActionMsg(null)}
         >
           <div
-            className="w-full max-w-sm bg-white border border-[#E3DAC5] rounded-xl p-4 space-y-3"
+            className="w-full max-w-sm mx-auto shadow-2xl p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#EFEAE0] pb-2">
@@ -1833,7 +1833,7 @@ export function ChatGateAndRoom({
           onClick={() => setShowAdminProfileModal(false)}
         >
           <div
-            className="w-full max-w-sm bg-white border border-[#E3DAC5] rounded-xl p-6 space-y-4 text-center"
+            className="w-full max-w-sm mx-auto shadow-2xl p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-20 h-20 rounded-full bg-[#0B3B2C] border-2 border-[#D9B663] flex items-center justify-center mx-auto overflow-hidden text-[#D9B663]">
@@ -1881,7 +1881,7 @@ export function ChatGateAndRoom({
         >
           <form
             onSubmit={handleSaveOwnProfile}
-            className="w-full max-w-sm bg-white border border-[#E3DAC5] rounded-xl p-6 space-y-4"
+            className="w-full max-w-sm mx-auto shadow-2xl p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
