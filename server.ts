@@ -2720,7 +2720,7 @@ app.get('/api/chat/history/:roomId', async (req: any, res: any) => {
   }
 });
 
-executeStartupMergeAndClean(rooms);
+// executeStartupMergeAndClean(rooms);
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`AL-HUDA server running on http://0.0.0.0:${PORT}`);
   });
