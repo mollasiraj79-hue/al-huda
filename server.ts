@@ -1,3 +1,38 @@
+
+// --- [AL-HUDA DEDUPLICATION & MERGE ENGINE] ---
+function sanitizeAndMergeRooms(roomList) {
+  if (!Array.isArray(roomList)) return roomList;
+  const mergedMap = new Map();
+
+  roomList.forEach(r => {
+    const rawName = (r.displayName || r.userName || r.name || '').trim();
+    const key = rawName.toLowerCase() || r.id;
+
+    if (!mergedMap.has(key)) {
+      mergedMap.set(key, { ...r });
+    } else {
+      const target = mergedMap.get(key);
+      // মেসেজগুলো ডুপ্লিকেট ছাড়া একত্র করা
+      if (Array.isArray(r.messages) && r.messages.length > 0) {
+        target.messages = target.messages || [];
+        r.messages.forEach(m => {
+          if (!target.messages.some(tm => tm.id === m.id || (tm.timestamp === m.timestamp && tm.text === m.text))) {
+            target.messages.push(m);
+          }
+        });
+      }
+      // মেসেজ কাউন্ট আপডেট
+      target.messagesCount = (target.messages ? target.messages.length : (target.messagesCount || 0) + (r.messagesCount || 0));
+      if (r.lastMessage) target.lastMessage = r.lastMessage;
+      if (r.updatedAt && (!target.updatedAt || new Date(r.updatedAt) > new Date(target.updatedAt))) {
+        target.updatedAt = r.updatedAt;
+      }
+    }
+  });
+
+  return Array.from(mergedMap.values());
+}
+
 // স্থায়ী ডিফল্ট চ্যাট পাসওয়ার্ড কনফিগ
 const DEFAULT_CHAT_PASSWORD = process.env.DEFAULT_CHAT_PASSWORD || "alhuda123";
 
