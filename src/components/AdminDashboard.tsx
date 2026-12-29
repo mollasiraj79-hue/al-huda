@@ -1,4 +1,49 @@
 
+// AL-HUDA: ড্যাশবোর্ডে ডুপ্লিকেট রুম মার্জ ও ০ মেসেজ অতিথি ফিল্টার
+function deduplicateAdminRooms(rawRooms: any[]) {
+  if (!Array.isArray(rawRooms)) return [];
+  const map = new Map<string, any>();
+  const result: any[] = [];
+
+  for (const r of rawRooms) {
+    if (!r) continue;
+    const name = (r.userName || r.name || "").trim();
+    const norm = name.toLowerCase();
+    const count = Array.isArray(r.messages) ? r.messages.length : 0;
+
+    // ০ বার্তার অতিথি বাতিল
+    if ((norm === "অতিথি ব্যবহারকারী" || norm === "guest" || !norm) && count === 0) {
+      continue;
+    }
+
+    if (norm && norm !== "অতিথি ব্যবহারকারী" && norm !== "guest") {
+      if (!map.has(norm)) {
+        const copy = { ...r, messages: [...(r.messages || [])] };
+        map.set(norm, copy);
+        result.push(copy);
+      } else {
+        const master = map.get(norm);
+        const combined = [...(master.messages || []), ...(r.messages || [])];
+        const seen = new Set();
+        master.messages = combined.filter((m: any) => {
+          const k = m.id || (m.text + "_" + m.timestamp);
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        }).sort((a: any, b: any) => (a.timestamp || 0) - (b.timestamp || 0));
+
+        if (!master.photo && r.photo) master.photo = r.photo;
+        if (!master.avatar && r.avatar) master.avatar = r.avatar;
+        if ((r.lastSeen || 0) > (master.lastSeen || 0)) master.lastSeen = r.lastSeen;
+      }
+    } else {
+      result.push(r);
+    }
+  }
+  return result;
+}
+
+
 // --- [AL-HUDA INBOX SMART MERGER] ---
 function mergeDuplicateInboxRooms(roomsList) {
   if (!Array.isArray(roomsList)) return [];

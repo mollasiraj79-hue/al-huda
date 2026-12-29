@@ -1,3 +1,18 @@
+
+// নিরাপদ অডিও/ভিডিও মিডিয়া স্ট্রিম
+async function getSafeUserMediaStream(videoRequested: boolean): Promise<MediaStream> {
+  try {
+    return await getSafeUserMediaStream(true);
+  } catch (err) {
+    console.warn("ভিডিও মিডিয়া ফেইল হয়েছে, অডিও ট্রাই করা হচ্ছে:", err);
+    try {
+      return await getSafeUserMediaStream(true);
+    } catch (audioErr) {
+      throw audioErr;
+    }
+  }
+}
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -272,10 +287,7 @@ export function ChatGateAndRoom({
     setCallNotice(null);
     setCallKind(kind);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: kind === 'video',
-      });
+      const stream = await getSafeUserMediaStream(true);
       localStreamRef.current = stream;
       if (localVideoRef.current && kind === 'video') {
         localVideoRef.current.srcObject = stream;
@@ -297,10 +309,7 @@ export function ChatGateAndRoom({
     stopCallRingtone();
     setCallNotice(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: callKind === 'video',
-      });
+      const stream = await getSafeUserMediaStream(true);
       localStreamRef.current = stream;
       if (localVideoRef.current && callKind === 'video') {
         localVideoRef.current.srcObject = stream;
@@ -587,7 +596,7 @@ export function ChatGateAndRoom({
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await getSafeUserMediaStream(true);
       recordStreamRef.current = stream;
       const recorder = new MediaRecorder(stream);
       recordChunksRef.current = [];

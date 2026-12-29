@@ -1,5 +1,92 @@
 
 // ========================================================
+// AL-HUDA: গ্লোবাল রেসপন্স ইন্টারসেপ্টর (১ ইউজার = চিরতরে ১ রুম)
+// ========================================================
+function alHudaUnifyAllRooms(list) {
+  if (!Array.isArray(list)) return list;
+  const userMap = new Map();
+  const others = [];
+
+  for (const r of list) {
+    if (!r || typeof r !== "object") continue;
+    const raw = (r.userName || r.name || "").trim();
+    const norm = raw.toLowerCase();
+    const count = Array.isArray(r.messages) ? r.messages.length : 0;
+
+    // ০ বার্তার অতিথি মুছে ফেলা
+    if ((norm === "অতিথি ব্যবহারকারী" || norm === "guest" || !norm) && count === 0) {
+      continue;
+    }
+
+    if (norm && norm !== "অতিথি ব্যবহারকারী" && norm !== "guest") {
+      if (!userMap.has(norm)) {
+        userMap.set(norm, { ...r, messages: Array.isArray(r.messages) ? [...r.messages] : [] });
+      } else {
+        const master = userMap.get(norm);
+        const msgs = Array.isArray(r.messages) ? r.messages : [];
+        master.messages = [...master.messages, ...msgs];
+        if (!master.photo && r.photo) master.photo = r.photo;
+        if (!master.avatar && r.avatar) master.avatar = r.avatar;
+        if ((r.lastSeen || 0) > (master.lastSeen || 0)) master.lastSeen = r.lastSeen;
+      }
+    } else {
+      others.push(r);
+    }
+  }
+
+  // মেসেজ সর্ট ও ডুপ্লিকেট মেসেজ ছাঁটাই
+  for (const r of userMap.values()) {
+    const seen = new Set();
+    r.messages = r.messages.filter((m) => {
+      const k = m.id || (m.text + "_" + m.timestamp);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+  }
+
+  return [...Array.from(userMap.values()), ...others];
+}
+
+
+// সার্ভার রুম মার্জার
+function cleanServerRooms(roomsTarget: any) {
+  if (!roomsTarget) return;
+  const isMap = roomsTarget instanceof Map;
+  const list = isMap ? Array.from(roomsTarget.values()) : Object.values(roomsTarget);
+  const userMap = new Map();
+  const toDelete = new Set();
+
+  for (const r of list) {
+    if (!r || !r.id) continue;
+    const norm = (r.userName || r.name || "").trim().toLowerCase();
+    const count = Array.isArray(r.messages) ? r.messages.length : 0;
+
+    if ((norm === "অতিথি ব্যবহারকারী" || norm === "guest" || !norm) && count === 0) {
+      toDelete.add(r.id);
+      continue;
+    }
+
+    if (norm && norm !== "অতিথি ব্যবহারকারী" && norm !== "guest") {
+      if (!userMap.has(norm)) {
+        userMap.set(norm, r);
+      } else {
+        const master = userMap.get(norm);
+        master.messages = [...(master.messages || []), ...(r.messages || [])];
+        if (!master.photo && r.photo) master.photo = r.photo;
+        toDelete.add(r.id);
+      }
+    }
+  }
+
+  for (const id of toDelete) {
+    if (isMap) roomsTarget.delete(id);
+    else delete roomsTarget[id];
+  }
+}
+
+
+// ========================================================
 // AL-HUDA: সার্ভার স্টার্টআপ অটো-মার্জ ও পার্মানেন্ট সিঙ্গেল রুম লক
 // ========================================================
 function executeStartupMergeAndClean(roomsTarget: any) {
@@ -323,6 +410,20 @@ const ALLOWED_EMOJIS = new Set([
 ]);
 
 const app = express();
+
+app.use((req, res, next) => {
+  const originalJson = res.json.bind(res);
+  res.json = (body) => {
+    try {
+      if (Array.isArray(body) && body.length > 0 && body[0] && (body[0].userName !== undefined || body[0].messages !== undefined)) {
+        body = alHudaUnifyAllRooms(body);
+      }
+    } catch (e) {}
+    return originalJson(body);
+  };
+  next();
+});
+
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '15mb' }));
