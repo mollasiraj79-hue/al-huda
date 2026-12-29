@@ -904,7 +904,7 @@ export function ChatGateAndRoom({
   // SHARED PASSWORD ENTRY PAGE
   if (!chatToken || !chatUser) {
     return (
-      <div className="min-h-screen bg-[#FAF6EE] flex flex-col">
+      <div className="min-h-[70vh] flex items-center justify-center p-4">
         <header className="border-b border-[#E3DAC5] bg-[#FAF6EE]">
           <div className="max-w-4xl mx-auto px-5 md:px-8 h-16 flex items-center justify-between">
             <button
