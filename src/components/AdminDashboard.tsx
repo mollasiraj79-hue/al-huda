@@ -1,3 +1,41 @@
+
+// --- [AL-HUDA INBOX SMART MERGER] ---
+function mergeDuplicateInboxRooms(roomsList) {
+  if (!Array.isArray(roomsList)) return [];
+  const map = new Map();
+
+  roomsList.forEach(rm => {
+    const rawName = (rm.displayName || rm.userName || rm.name || rm.id || '').trim();
+    const key = rawName.toLowerCase();
+
+    if (!map.has(key)) {
+      map.set(key, { 
+        ...rm, 
+        messages: Array.isArray(rm.messages) ? [...rm.messages] : [],
+        messagesCount: rm.messagesCount || (rm.messages ? rm.messages.length : 0)
+      });
+    } else {
+      const existing = map.get(key);
+      // মেসেজ মার্জ করা
+      if (Array.isArray(rm.messages)) {
+        rm.messages.forEach(m => {
+          if (!existing.messages.some(em => em.id === m.id || (em.timestamp === m.timestamp && em.text === m.text))) {
+            existing.messages.push(m);
+          }
+        });
+      }
+      existing.messagesCount = existing.messages.length || ((existing.messagesCount || 0) + (rm.messagesCount || 0));
+      if (rm.lastMessage) existing.lastMessage = rm.lastMessage;
+      if (rm.status === 'online' || rm.isOnline) existing.status = 'online';
+      if (rm.updatedAt && (!existing.updatedAt || new Date(rm.updatedAt) > new Date(existing.updatedAt))) {
+        existing.updatedAt = rm.updatedAt;
+      }
+    }
+  });
+
+  return Array.from(map.values());
+}
+
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -1888,7 +1926,7 @@ export function AdminDashboard({
                       securityTab === 'inbox' ? 'bg-[#0F3D2E] text-white' : 'text-[#5C5850]'
                     }`}
                   >
-                    <MessageSquare className="w-3.5 h-3.5" /> ব্যক্তিগত ইনবক্স ({threads.length})
+                    <MessageSquare className="w-3.5 h-3.5" /> ব্যক্তিগত ইনবক্স ({mergeDuplicateInboxRooms(threads.length).length})
                   </button>
                   <button
                     type="button"
