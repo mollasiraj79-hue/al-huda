@@ -1,4 +1,14 @@
 
+  // AL-HUDA: ইউজার নেম থাকলে আগের রুমেই মেসেজ পাঠানো
+  function findExistingUserRoom(userName, roomsMap) {
+    if (!userName) return null;
+    const norm = userName.trim().toLowerCase();
+    if (norm === "অতিথি ব্যবহারকারী" || norm === "guest") return null;
+    const list = roomsMap instanceof Map ? Array.from(roomsMap.values()) : Object.values(roomsMap);
+    return list.find(r => r && (r.userName || r.name || "").trim().toLowerCase() === norm) || null;
+  }
+  
+
 // ========================================================
 // AL-HUDA: গ্লোবাল রেসপন্স ইন্টারসেপ্টর (১ ইউজার = চিরতরে ১ রুম)
 // ========================================================
