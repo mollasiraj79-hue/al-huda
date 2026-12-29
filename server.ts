@@ -1,3 +1,5 @@
+// স্থায়ী ডিফল্ট চ্যাট পাসওয়ার্ড কনফিগ
+const DEFAULT_CHAT_PASSWORD = process.env.DEFAULT_CHAT_PASSWORD || "alhuda123";
 
 // --- SINGLE THREAD MERGING LOGIC ---
 export const userThreadsMap: Map<string, string> = new Map(); // userId -> threadId

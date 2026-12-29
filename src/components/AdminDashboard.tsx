@@ -1810,7 +1810,7 @@ export function AdminDashboard({
                     <h3 className="text-sm font-semibold text-[#181816]">
                       {chatSettings?.passwordConfigured
                         ? 'শেয়ার্ড চ্যাট পাসওয়ার্ড পরিবর্তন করুন'
-                        : 'নতুন শেয়ার্ড চ্যাট পাসওয়ার্ড সেট করুন'}
+                        : 'নতুন শেয়ার্ড চ্যাট পাসওয়ার্ড পরিবর্তন / রিসেট করুন'}
                     </h3>
 
                     <div>
@@ -1871,7 +1871,7 @@ export function AdminDashboard({
                         ? 'আপডেট হচ্ছে...'
                         : chatSettings?.passwordConfigured
                         ? 'পাসওয়ার্ড পরিবর্তন নিশ্চিত করুন'
-                        : 'পাসওয়ার্ড সেট করুন'}
+                        : 'পাসওয়ার্ড পরিবর্তন / রিসেট করুন'}
                     </button>
                   </form>
                 )}
