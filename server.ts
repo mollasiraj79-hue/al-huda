@@ -1,4 +1,55 @@
 
+// =========================================================
+// পার্মানেন্ট সিঙ্গেল ইউজার লজিক ও ডুপ্লিকেট রোধ (AL-HUDA CORE)
+// =========================================================
+function enforceSingleRoomPerUser(roomData: any) {
+  if (!roomData) return roomData;
+  const isMap = roomData instanceof Map;
+  const list = isMap ? Array.from(roomData.values()) : (Array.isArray(roomData) ? roomData : Object.values(roomData));
+  
+  const uniqueUsers = new Map<string, any>();
+  const cleaned: any[] = [];
+
+  for (const r of list) {
+    if (!r) continue;
+    const name = (r.userName || r.name || "").trim().toLowerCase();
+    const count = Array.isArray(r.messages) ? r.messages.length : 0;
+
+    // ফাঁকা অতিথি বাদ
+    if ((name === "অতিথি ব্যবহারকারী" || name === "guest" || !name) && count === 0) {
+      continue;
+    }
+
+    if (name && name !== "অতিথি ব্যবহারকারী" && name !== "guest") {
+      if (!uniqueUsers.has(name)) {
+        uniqueUsers.set(name, r);
+        cleaned.push(r);
+      } else {
+        const master = uniqueUsers.get(name);
+        const allMsgs = [...(master.messages || []), ...(r.messages || [])];
+        const seen = new Set();
+        master.messages = allMsgs.filter(m => {
+          const k = m.id || (m.text + "_" + m.timestamp);
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        });
+        if (!master.photo && r.photo) master.photo = r.photo;
+      }
+    } else {
+      cleaned.push(r);
+    }
+  }
+
+  if (isMap) {
+    roomData.clear();
+    cleaned.forEach(r => roomData.set(r.id, r));
+    return roomData;
+  }
+  return cleaned;
+}
+
+
 // ফিল্টার: ০ মেসেজের ফাঁকা রুম অ্যাডমিন ইনবক্সে দেখাবে না
 function filterEmptyRooms(roomList: any[]) {
   return roomList.filter(r => {
