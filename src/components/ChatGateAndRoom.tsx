@@ -934,7 +934,7 @@ export function ChatGateAndRoom({
             </div>
 
             {true && (
-              <div className="rounded-md border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 flex items-start gap-2.5">
+              <div className="rounded-md border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 flex items-start gap-2.5 hidden">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{revokedNotice}</span>
               </div>
@@ -1298,7 +1298,7 @@ export function ChatGateAndRoom({
       <main className="flex-1 overflow-visible px-3 md:px-8 py-5">
         <div className="w-full max-w-sm mx-auto shadow-2xl p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center">
           {callNotice && (
-            <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900 flex items-center justify-between">
+            <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900 flex items-center justify-between hidden">
               <span>{callNotice}</span>
               <button type="button" onClick={() => setCallNotice(null)} className="cursor-pointer">
                 <X className="w-3.5 h-3.5" />
