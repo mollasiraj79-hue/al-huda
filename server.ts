@@ -1,4 +1,66 @@
 
+// ========================================================
+// AL-HUDA: সার্ভার স্টার্টআপ অটো-মার্জ ও পার্মানেন্ট সিঙ্গেল রুম লক
+// ========================================================
+function executeStartupMergeAndClean(roomsTarget: any) {
+  if (!roomsTarget) return roomsTarget;
+  try {
+    const isMap = roomsTarget instanceof Map;
+    const all = isMap ? Array.from(roomsTarget.values()) : (Array.isArray(roomsTarget) ? roomsTarget : Object.values(roomsTarget));
+    
+    const userMasterMap = new Map();
+    const idsToDelete = new Set();
+
+    for (const r of all) {
+      if (!r || !r.id) continue;
+      const rawName = (r.userName || r.name || "").trim();
+      const norm = rawName.toLowerCase();
+      const msgs = Array.isArray(r.messages) ? r.messages : [];
+
+      // ১. ০ বার্তার ফাঁকা অতিথি রুম স্থায়ীভাবে বাদ
+      if ((norm === "অতিথি ব্যবহারকারী" || norm === "guest" || !norm) && msgs.length === 0) {
+        idsToDelete.add(r.id);
+        continue;
+      }
+
+      // ২. একই নামের ইউজার মার্জ করা (যেমন: julaikha)
+      if (norm && norm !== "অতিথি ব্যবহারকারী" && norm !== "guest") {
+        if (!userMasterMap.has(norm)) {
+          userMasterMap.set(norm, r);
+        } else {
+          const master = userMasterMap.get(norm);
+          const masterMsgs = Array.isArray(master.messages) ? master.messages : [];
+          const combined = [...masterMsgs, ...msgs];
+          
+          const seen = new Set();
+          master.messages = combined.filter((m) => {
+            const k = m.id || (m.text + "_" + m.timestamp);
+            if (seen.has(k)) return false;
+            seen.add(k);
+            return true;
+          }).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+
+          if (!master.photo && r.photo) master.photo = r.photo;
+          if (!master.avatar && r.avatar) master.avatar = r.avatar;
+          if ((r.lastSeen || 0) > (master.lastSeen || 0)) master.lastSeen = r.lastSeen;
+
+          idsToDelete.add(r.id);
+        }
+      }
+    }
+
+    for (const id of idsToDelete) {
+      if (isMap) roomsTarget.delete(id);
+      else delete roomsTarget[id];
+    }
+    console.log("AL-HUDA: সফলভাবে ডুপ্লিকেট রুম মার্জ ও ০ মেসেজের রুম পরিষ্কার করা হয়েছে।");
+  } catch (err) {
+    console.error("AL-HUDA ক্লিনআপ ত্রুটি:", err);
+  }
+  return roomsTarget;
+}
+
+
 // =========================================================
 // পার্মানেন্ট সিঙ্গেল ইউজার লজিক ও ডুপ্লিকেট রোধ (AL-HUDA CORE)
 // =========================================================
@@ -2547,7 +2609,8 @@ app.get('/api/chat/history/:roomId', async (req: any, res: any) => {
   }
 });
 
-server.listen(PORT, '0.0.0.0', () => {
+executeStartupMergeAndClean(rooms);
+  server.listen(PORT, '0.0.0.0', () => {
     console.log(`AL-HUDA server running on http://0.0.0.0:${PORT}`);
   });
 }
