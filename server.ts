@@ -1,4 +1,51 @@
 
+// === AL-HUDA DEDUPLICATION & MERGE ENGINE ===
+function getDeduplicatedRooms(): any[] {
+    try {
+        let rawList: any[] = [];
+        if (typeof rooms !== 'undefined') {
+            if (rooms instanceof Map) rawList = Array.from(rooms.values());
+            else if (typeof rooms === 'object' && rooms !== null) rawList = Object.values(rooms);
+        }
+
+        const map = new Map<string, any>();
+        for (const r of rawList) {
+            if (!r) continue;
+            // রুম কি নির্ধারণ
+            const key = (
+                (r.roomId && r.roomId.startsWith('shared_') ? r.roomId : '') ||
+                r.userId ||
+                (r.members && r.members[0]) ||
+                r.clientName ||
+                r.roomId ||
+                ''
+            ).toString().toLowerCase().trim();
+
+            if (!map.has(key)) {
+                map.set(key, { ...r });
+            } else {
+                const target = map.get(key);
+                if (r.messages && Array.isArray(r.messages)) {
+                    target.messages = target.messages || [];
+                    const seen = new Set(target.messages.map((m: any) => m.id || (m.timestamp + '_' + m.text)));
+                    for (const msg of r.messages) {
+                        const mid = msg.id || (msg.timestamp + '_' + msg.text);
+                        if (!seen.has(mid)) {
+                            target.messages.push(msg);
+                            seen.add(mid);
+                        }
+                    }
+                }
+                target.lastActivity = Math.max(target.lastActivity || 0, r.lastActivity || 0);
+            }
+        }
+        return Array.from(map.values());
+    } catch (e) {
+        return [];
+    }
+}
+
+
   // AL-HUDA: ইউজার নেম থাকলে আগের রুমেই মেসেজ পাঠানো
   function findExistingUserRoom(userName, roomsMap) {
     if (!userName) return null;

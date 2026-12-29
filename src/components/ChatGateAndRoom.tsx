@@ -1,4 +1,19 @@
 
+const getPersistentChatUid = (): string => {
+    try {
+        if (typeof window !== 'undefined') {
+            let id = localStorage.getItem('al_huda_chat_uid');
+            if (!id) {
+                id = getPersistentChatUid();
+                localStorage.setItem('al_huda_chat_uid', id);
+            }
+            return id;
+        }
+    } catch (e) {}
+    return 'user_guest';
+};
+
+
 // নিরাপদ অডিও/ভিডিও মিডিয়া স্ট্রিম
 async function getSafeUserMediaStream(videoRequested: boolean): Promise<MediaStream> {
   try {
@@ -1280,7 +1295,7 @@ export function ChatGateAndRoom({
       )}
 
       {/* Messages Area */}
-      <main className="flex-1 overflow-y-auto px-3 md:px-8 py-5">
+      <main className="flex-1 overflow-visible px-3 md:px-8 py-5">
         <div className="max-w-3xl mx-auto space-y-3.5">
           {callNotice && (
             <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900 flex items-center justify-between">
