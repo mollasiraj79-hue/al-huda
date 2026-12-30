@@ -78,7 +78,7 @@ export function ChatGateAndRoom({
   onBackHome,
 }: ChatGateAndRoomProps) {
   const [displayName, setDisplayName] = useState('');
-  const [userName, setUserName] = useState('');
+      const [userName, setUserName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [password, setPassword] = useState('');
     const [submitting, setSubmitting] = useState(false);
@@ -333,14 +333,26 @@ export function ChatGateAndRoom({
   // Load messages + connect WebSocket
   useEffect(() => {
     // SHARED PASSWORD ENTRY PAGE (PERFECT SINGLE FACE - NO CRASH)
+  // SHARED PASSWORD ENTRY PAGE (100% SINGLE FACE - NO CRASH)
   if (!chatToken || !chatUser) {
+    const handleBackClick = () => {
+      try {
+        if (typeof onBackHome === 'function') { onBackHome(); return; }
+        if (typeof onBack === 'function') { onBack(); return; }
+      } catch (err) {}
+      window.location.href = '/';
+    };
+
+    const isSubmitting = typeof submitting !== 'undefined' ? submitting : false;
+    const currentError = typeof gateError !== 'undefined' ? gateError : (typeof error !== 'undefined' ? error : null);
+
     return (
       <div className="w-full min-h-screen bg-[#FAF6EE] flex flex-col items-center justify-center p-4 selection:bg-[#D9B663] selection:text-[#0B3B2C]">
         {/* Top Header Bar */}
         <div className="w-full max-w-sm flex items-center justify-between mb-4 px-1">
           <button
             type="button"
-            onClick={() => onBackHome ? onBackHome() : (window.location.href = '/')}
+            onClick={handleBackClick}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B3B2C] hover:text-[#164E3D] bg-white border border-[#DCD5C7] px-3 py-1.5 rounded-lg shadow-sm transition cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -402,20 +414,20 @@ export function ChatGateAndRoom({
               </div>
             </div>
 
-            {gateError && (
+            {currentError && (
               <div className="p-2.5 rounded-xl bg-red-900/40 border border-red-500/50 text-red-200 text-xs text-center font-medium">
-                {gateError}
+                {currentError}
               </div>
             )}
 
             <button
               type="button"
               onClick={(e) => handleEnterSubmit(e)}
-              disabled={submitting || !password.trim()}
+              disabled={isSubmitting || !password.trim()}
               className="w-full mt-2 py-3 bg-[#D9B663] hover:bg-[#c9a552] text-[#0B3B2C] font-bold rounded-xl text-sm shadow-lg transition active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
             >
               <Lock className="w-4 h-4" />
-              {submitting ? 'যাচাই করা হচ্ছে...' : 'চ্যাটে প্রবেশ করুন'}
+              {isSubmitting ? 'যাচাই করা হচ্ছে...' : 'চ্যাটে প্রবেশ করুন'}
             </button>
           </div>
         </div>
