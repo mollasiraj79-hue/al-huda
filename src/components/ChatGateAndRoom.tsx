@@ -79,8 +79,8 @@ export function ChatGateAndRoom({
 }: ChatGateAndRoomProps) {
   const [displayName, setDisplayName] = useState('');
   const [userName, setUserName] = useState('');
-  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -332,12 +332,12 @@ export function ChatGateAndRoom({
 
   // Load messages + connect WebSocket
   useEffect(() => {
-    // SHARED PASSWORD ENTRY PAGE (SINGLE FACE)
+    // SHARED PASSWORD ENTRY PAGE (PERFECT SINGLE FACE)
   if (!chatToken || !chatUser) {
     return (
-      <div className="w-full min-h-[85vh] bg-[#FAF6EE] flex flex-col items-center justify-center p-4 selection:bg-[#D9B663] selection:text-[#0B3B2C]">
-        {/* Top Back Nav */}
-        <div className="w-full max-w-sm flex items-center justify-between mb-3 px-1">
+      <div className="w-full min-h-screen bg-[#FAF6EE] flex flex-col items-center justify-center p-4 selection:bg-[#D9B663] selection:text-[#0B3B2C]">
+        {/* Top Header Bar */}
+        <div className="w-full max-w-sm flex items-center justify-between mb-4 px-1">
           <button
             type="button"
             onClick={onBackHome}
@@ -349,7 +349,7 @@ export function ChatGateAndRoom({
           <span className="text-xs font-serif tracking-wider text-[#0B3B2C] font-bold">AL-HUDA الهدى</span>
         </div>
 
-        {/* The Single Green Card (Screenshot 1 Theme, Single Face) */}
+        {/* The Single Green Islamic Card */}
         <div className="w-full max-w-sm bg-[#0B3B2C] border border-[#D9B663]/40 rounded-2xl p-6 sm:p-7 shadow-2xl flex flex-col text-center">
           {/* Lock Emblem */}
           <div className="w-12 h-12 rounded-full bg-[#164E3D] border border-[#D9B663]/30 text-[#D9B663] flex items-center justify-center mx-auto mb-3 shadow-inner">
@@ -363,7 +363,7 @@ export function ChatGateAndRoom({
             নামাজ বা পবিত্রতা সংক্রান্ত যেকোনো প্রশ্ন বা নির্দেশনার জন্য অ্যাডমিনের সাথে সরাসরি চ্যাটে যুক্ত হতে নাম ও পাসওয়ার্ড লিখুন।
           </p>
 
-          {/* Form */}
+          {/* Single Form */}
           <div className="space-y-3.5 text-left">
             <div>
               <label className="block text-xs font-medium text-[#FAF6EE]/90 mb-1">
@@ -402,16 +402,16 @@ export function ChatGateAndRoom({
               </div>
             </div>
 
-            {error && (
+            {gateError && (
               <div className="p-2.5 rounded-xl bg-red-900/40 border border-red-500/50 text-red-200 text-xs text-center font-medium">
-                {error}
+                {gateError}
               </div>
             )}
 
             <button
               type="button"
-              onClick={(e) => handleEnterSubmit(e)}
-              disabled={submitting || !password?.trim()}
+              onClick={handleEnterSubmit}
+              disabled={submitting || !password.trim()}
               className="w-full mt-2 py-3 bg-[#D9B663] hover:bg-[#c9a552] text-[#0B3B2C] font-bold rounded-xl text-sm shadow-lg transition active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
             >
               <Lock className="w-4 h-4" />
@@ -933,95 +933,164 @@ export function ChatGateAndRoom({
   // SHARED PASSWORD ENTRY PAGE
   if (!chatToken || !chatUser) {
     return (
-      <div className="min-h-screen w-full bg-[#FAF6EE] flex flex-col items-center justify-center p-4 selection:bg-[#D9B663] selection:text-[#0B3B2C]">
-        {/* Top Header Bar */}
-        <div className="w-full max-w-sm flex items-center justify-between mb-4 px-1">
-          <button
-            type="button"
-            onClick={onBackHome}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B3B2C] hover:text-[#164E3D] bg-white/90 border border-[#DCD5C7] px-3 py-1.5 rounded-lg shadow-sm transition cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>হোম পেজে ফিরে যান</span>
-          </button>
-          <span className="text-xs font-serif tracking-wider text-[#0B3B2C] font-bold">AL-HUDA الهدى</span>
-        </div>
-
-        {/* The Single Green Islamic Card */}
-        <div className="w-full max-w-sm bg-[#0B3B2C] border border-[#D9B663]/40 rounded-2xl p-6 sm:p-7 shadow-2xl flex flex-col text-center">
-          {/* Lock Emblem */}
-          <div className="w-12 h-12 rounded-full bg-[#164E3D] border border-[#D9B663]/30 text-[#D9B663] flex items-center justify-center mx-auto mb-3 shadow-inner">
-            <Lock className="w-6 h-6" />
+      <div className="min-h-[70vh] flex items-center justify-center p-4">
+        <header className="border-b border-[#E3DAC5] bg-[#FAF6EE]">
+          <div className="w-full max-w-sm mx-auto shadow-2xl p-4 rounded-xl bg-slate-900 border border-slate-800 text-center">
+            <button
+              type="button"
+              onClick={onBackHome}
+              className="inline-flex items-center gap-2 text-sm font-medium text-[#3E3A34] hover:text-[#0B3B2C] cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              হোম পেজে ফিরে যান
+            </button>
+            <AlHudaLogo variant="dark" compact />
           </div>
+        </header>
 
-          <h2 className="text-xl font-bold font-serif text-[#FAF6EE] mb-1.5">
-            ব্যক্তিগত পরামর্শ ও অ্যাডমিন যোগাযোগ
-          </h2>
-          <p className="text-xs text-[#FAF6EE]/80 mb-5 leading-relaxed">
-            নামাজ বা পবিত্রতা সংক্রান্ত যেকোনো প্রশ্ন বা নির্দেশনার জন্য অ্যাডমিনের সাথে সরাসরি চ্যাটে যুক্ত হতে নাম ও পাসওয়ার্ড লিখুন।
-          </p>
-
-          {/* Single Form */}
-          <div className="space-y-3.5 text-left">
-            <div>
-              <label className="block text-xs font-medium text-[#FAF6EE]/90 mb-1">
-                আপনার নাম
-              </label>
-              <input
-                type="text"
-                placeholder="যেমন: আব্দুল্লাহ"
-                value={userName}
-                onChange={(e) => setUserName(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white text-[#161614] rounded-xl text-sm border border-[#DCD5C7] focus:outline-none focus:ring-2 focus:ring-[#D9B663] placeholder:text-gray-400 font-medium"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-[#FAF6EE]/90 mb-1">
-                শেয়ার্ড চ্যাট পাসওয়ার্ড
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="পাসওয়ার্ড লিখুন"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleEnterSubmit(e)}
-                  className="w-full px-3.5 py-2.5 bg-white text-[#161614] rounded-xl text-sm border border-[#DCD5C7] focus:outline-none focus:ring-2 focus:ring-[#D9B663] placeholder:text-gray-400 font-medium pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-gray-700 cursor-pointer"
-                  title={showPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+        <main className="flex-1 flex items-center justify-center px-5 py-12">
+          <div className="w-full max-w-sm mx-auto shadow-2xl p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center">
+            <div className="space-y-2 text-center">
+              <div className="w-12 h-12 rounded-full bg-[#0B3B2C] text-[#D9B663] flex items-center justify-center mx-auto">
+                <Lock className="w-5 h-5" />
               </div>
+              <h1 className="font-bn-serif text-2xl font-semibold text-[#161614]">
+                অ্যাডমিন যোগাযোগ — পাসওয়ার্ড যাচাই
+              </h1>
+              <p className="text-sm text-[#5C5850] leading-relaxed">
+                ব্যক্তিগত চ্যাটে প্রবেশ করতে অ্যাডমিন প্রদত্ত নির্ধারিত শেয়ার্ড পাসওয়ার্ডটি লিখুন।
+              </p>
             </div>
 
-            {error && (
-              <div className="p-2.5 rounded-xl bg-red-900/40 border border-red-500/50 text-red-200 text-xs text-center font-medium">
-                {error}
+            {true && (
+              <div className="rounded-md border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 flex items-start gap-2.5 hidden">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{revokedNotice}</span>
               </div>
             )}
 
+            {!chatStatus.enabled ? (
+              <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800 space-y-1 text-center">
+                <p className="font-semibold">চ্যাট প্রবেশ সাময়িকভাবে বন্ধ আছে</p>
+                <p className="text-xs">অ্যাডমিন পুনরায় চালু না করা পর্যন্ত চ্যাটে প্রবেশ করা যাবে না।</p>
+              </div>
+            ) : !chatStatus.passwordConfigured ? (
+              <div className="w-full flex flex-col items-center justify-center px-2 py-2">
+        <div className="w-full max-w-sm mx-auto shadow-2xl p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center">
+          <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-emerald-700 via-amber-500 to-emerald-800"></div>
+          <div className="w-12 h-12 bg-[#064e3b] text-amber-300 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg shadow-emerald-900/20">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <h2 className="text-xl font-bold text-gray-900 mb-2 font-serif">
+            অ্যাডমিন যোগাযোগ — পাসওয়ার্ড যাচাই
+          </h2>
+          <p className="text-sm text-gray-600 mb-3 leading-relaxed">
+            ব্যক্তিগত চ্যাটে প্রবেশ করতে অ্যাডমিন প্রদত্ত নির্ধারিত শেয়ার্ড পাসওয়ার্ডটি লিখুন।
+          </p>
+          <form onSubmit={handleUnlock} className="space-y-3 text-left">
+            <div>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="এখানে পাসওয়ার্ড লিখুন..."
+                className="w-full px-4 py-3 rounded-xl border border-gray-300 text-center text-lg tracking-wider focus:outline-none focus:ring-2 focus:ring-[#064e3b] focus:border-transparent transition shadow-inner bg-gray-50 focus:bg-white text-gray-800"
+                autoFocus
+                required
+              />
+            </div>
+            {error && (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm text-center font-medium">
+                {error}
+              </div>
+            )}
             <button
-              type="button"
-              onClick={(e) => handleEnterSubmit(e)}
-              disabled={submitting || !password?.trim()}
-              className="w-full mt-2 py-3 bg-[#D9B663] hover:bg-[#c9a552] text-[#0B3B2C] font-bold rounded-xl text-sm shadow-lg transition active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+              type="submit"
+              disabled={isSubmitting || !password.trim()}
+              className="w-full py-3.5 px-6 bg-[#064e3b] hover:bg-[#04382a] text-amber-100 font-semibold rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
-              <Lock className="w-4 h-4" />
-              {submitting ? 'যাচাই করা হচ্ছে...' : 'চ্যাটে প্রবেশ করুন'}
+              <span>{isSubmitting ? 'যাচাই হচ্ছে...' : 'পাসওয়ার্ড নিশ্চিত করুন'}</span>
+              <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
             </button>
+          </form>
+          <div className="mt-3 pt-3 border-t border-gray-100 text-xs text-gray-500 flex items-center justify-center space-x-2">
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-emerald-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+            <span>পাসওয়ার্ডটি নিরাপদভাবে সার্ভার-সাইডে যাচাই করা হয়</span>
           </div>
         </div>
+      </div>
+            ) : (
+              <form onSubmit={handleEnterSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#3E3A34] mb-1.5">
+                    আপনার নাম (ব্যক্তিগত সেশন পরিচয়ের জন্য)
+                  </label>
+                  <input
+                    type="text"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="যেমন: আব্দুল্লাহ"
+                    maxLength={60}
+                    className="w-full px-3.5 py-2.5 text-sm border border-[#DCD5C7] rounded-md bg-white text-[#161614] focus:outline-none focus:ring-2 focus:ring-[#0B3B2C]/30 focus:border-[#0B3B2C]"
+                  />
+                </div>
 
-        {/* Footer info */}
-        <p className="mt-4 text-[11px] text-[#0B3B2C]/70 text-center font-medium">
-          সঠিক শেয়ার্ড পাসওয়ার্ড দিলে তাৎক্ষণিক ব্যক্তিগত চ্যাট সেশন চালু হবে
-        </p>
+                <div>
+                  <label className="block text-xs font-semibold text-[#3E3A34] mb-1.5">
+                    শেয়ার্ড চ্যাট পাসওয়ার্ড
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="পাসওয়ার্ড লিখুন"
+                      autoComplete="off"
+                      required
+                      className="w-full pl-3.5 pr-11 py-2.5 text-sm border border-[#DCD5C7] rounded-md bg-white text-[#161614] focus:outline-none focus:ring-2 focus:ring-[#0B3B2C]/30 focus:border-[#0B3B2C]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#5C5850] hover:text-[#161614] cursor-pointer"
+                      aria-label={showPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                {error && (
+                  <div className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full py-3 rounded-md bg-[#0B3B2C] text-[#FAF6EE] text-sm font-semibold hover:opacity-90 disabled:opacity-60 transition-opacity cursor-pointer"
+                >
+                  {submitting ? 'যাচাই করা হচ্ছে...' : 'চ্যাটে প্রবেশ করুন'}
+                </button>
+              </form>
+            )}
+
+            <div className="pt-4 border-t border-[#EBE6DC] text-xs text-[#6B665C] flex items-start gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#0B3B2C] shrink-0 mt-0.5" />
+              <span>
+                পাসওয়ার্ড নিরাপদভাবে সার্ভার-সাইডে যাচাই করা হয়। প্রবেশের পর আপনার বার্তা ও ফাইল কেবল আপনি ও অ্যাডমিন দেখতে পাবেন।
+              </span>
+            </div>
+          </div>
+        </main>
       </div>
     );
   }
