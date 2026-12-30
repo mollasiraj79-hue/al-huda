@@ -77,11 +77,11 @@ export function ChatGateAndRoom({
   onSessionCleared,
   onBackHome,
 }: ChatGateAndRoomProps) {
-  const [userName, setUserName] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [password, setPassword] = useState('');
+  const [userName, setUserName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [password, setPassword] = useState('');
+    const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [revokedNotice, setRevokedNotice] = useState<string | null>(null);
@@ -332,7 +332,7 @@ export function ChatGateAndRoom({
 
   // Load messages + connect WebSocket
   useEffect(() => {
-    // SHARED PASSWORD ENTRY PAGE (PERFECT SINGLE FACE)
+    // SHARED PASSWORD ENTRY PAGE (PERFECT SINGLE FACE - NO CRASH)
   if (!chatToken || !chatUser) {
     return (
       <div className="w-full min-h-screen bg-[#FAF6EE] flex flex-col items-center justify-center p-4 selection:bg-[#D9B663] selection:text-[#0B3B2C]">
@@ -340,7 +340,7 @@ export function ChatGateAndRoom({
         <div className="w-full max-w-sm flex items-center justify-between mb-4 px-1">
           <button
             type="button"
-            onClick={onBackHome}
+            onClick={() => onBackHome ? onBackHome() : (window.location.href = '/')}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B3B2C] hover:text-[#164E3D] bg-white border border-[#DCD5C7] px-3 py-1.5 rounded-lg shadow-sm transition cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -363,7 +363,7 @@ export function ChatGateAndRoom({
             নামাজ বা পবিত্রতা সংক্রান্ত যেকোনো প্রশ্ন বা নির্দেশনার জন্য অ্যাডমিনের সাথে সরাসরি চ্যাটে যুক্ত হতে নাম ও পাসওয়ার্ড লিখুন।
           </p>
 
-          {/* Single Form */}
+          {/* Form */}
           <div className="space-y-3.5 text-left">
             <div>
               <label className="block text-xs font-medium text-[#FAF6EE]/90 mb-1">
@@ -410,12 +410,7 @@ export function ChatGateAndRoom({
 
             <button
               type="button"
-              onClick={(e) => {
-                if (typeof setChatUser === 'function' && userName.trim()) {
-                  setChatUser(userName.trim());
-                }
-                handleEnterSubmit(e);
-              }}
+              onClick={(e) => handleEnterSubmit(e)}
               disabled={submitting || !password.trim()}
               className="w-full mt-2 py-3 bg-[#D9B663] hover:bg-[#c9a552] text-[#0B3B2C] font-bold rounded-xl text-sm shadow-lg transition active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
             >
