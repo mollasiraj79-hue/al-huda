@@ -26,7 +26,41 @@ async function getSafeUserMediaStream(videoRequested: boolean): Promise<MediaStr
 }
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, ArrowLeft, Check, CheckCheck, Copy, Edit3, Eye, EyeOff, FileUp, Film, Forward, Image as ImageIcon, Lock, LogOut, Mic, MicOff, MoreVertical, Music, Phone, PhoneOff, Pin, Plus, Reply, Send, ShieldCheck, Smile, Square, Trash2, Upload, User, Video, VideoOff, X,  } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  CheckCheck,
+  Copy,
+  Edit3,
+  Eye,
+  EyeOff,
+  FileUp,
+  Film,
+  Forward,
+  Image as ImageIcon,
+  Lock,
+  LogOut,
+  Mic,
+  MicOff,
+  MoreVertical,
+  Music,
+  Phone,
+  PhoneOff,
+  Pin,
+  Plus,
+  Reply,
+  Send,
+  ShieldCheck,
+  Smile,
+  Square,
+  Trash2,
+  Upload,
+  User,
+  Video,
+  VideoOff,
+  X,
+} from 'lucide-react';
 import { ApiError, apiRequest, formatBengaliTime } from '../lib/api';
 import {
   CHAT_FILE_ACCEPT,
@@ -78,10 +112,9 @@ export function ChatGateAndRoom({
   onBackHome,
 }: ChatGateAndRoomProps) {
   const [displayName, setDisplayName] = useState('');
-      const [userName, setUserName] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [password, setPassword] = useState('');
-    const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [revokedNotice, setRevokedNotice] = useState<string | null>(null);
@@ -332,113 +365,36 @@ export function ChatGateAndRoom({
 
   // Load messages + connect WebSocket
   useEffect(() => {
-    // SHARED PASSWORD ENTRY PAGE (PERFECT SINGLE FACE - NO CRASH)
-  // SHARED PASSWORD ENTRY PAGE (100% SINGLE FACE - NO CRASH)
-  if (!chatToken || !chatUser) {
-    const handleBackClick = () => {
+    if (!chatToken || !chatUser) return;
+    let active = true;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const loadMessages = async () => {
+      setLoadingMessages(true);
       try {
-        if (typeof onBackHome === 'function') { onBackHome(); return; }
-        if (typeof onBack === 'function') { onBack(); return; }
-      } catch (err) {}
-      window.location.href = '/';
+        const res = await apiRequest<{
+          messages: ChatMessage[];
+          adminProfile?: ChatProfile;
+          ownProfile?: ChatProfile;
+        }>('/api/chat/messages', {}, chatToken);
+        if (active) {
+          setMessages(res.messages);
+          if (res.adminProfile) setAdminProfile(res.adminProfile);
+          if (res.ownProfile) {
+            setOwnProfile(res.ownProfile);
+            setProfileNameDraft(res.ownProfile.displayName);
+            setProfileBioDraft(res.ownProfile.bio || '');
+          }
+        }
+      } catch (err) {
+        if (active && err instanceof ApiError && err.status === 401) {
+          setRevokedNotice(err.message);
+          onSessionCleared(err.message);
+        }
+      } finally {
+        if (active) setLoadingMessages(false);
+      }
     };
-
-    const isSubmitting = typeof submitting !== 'undefined' ? submitting : false;
-    const currentError = typeof gateError !== 'undefined' ? gateError : (typeof error !== 'undefined' ? error : null);
-
-    return (
-      <div className="w-full min-h-screen bg-[#FAF6EE] flex flex-col items-center justify-center p-4 selection:bg-[#D9B663] selection:text-[#0B3B2C]">
-        {/* Top Header Bar */}
-        <div className="w-full max-w-sm flex items-center justify-between mb-4 px-1">
-          <button
-            type="button"
-            onClick={handleBackClick}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B3B2C] hover:text-[#164E3D] bg-white border border-[#DCD5C7] px-3 py-1.5 rounded-lg shadow-sm transition cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>হোম পেজে ফিরে যান</span>
-          </button>
-          <span className="text-xs font-serif tracking-wider text-[#0B3B2C] font-bold">AL-HUDA الهدى</span>
-        </div>
-
-        {/* The Single Green Islamic Card */}
-        <div className="w-full max-w-sm bg-[#0B3B2C] border border-[#D9B663]/40 rounded-2xl p-6 sm:p-7 shadow-2xl flex flex-col text-center">
-          {/* Lock Emblem */}
-          <div className="w-12 h-12 rounded-full bg-[#164E3D] border border-[#D9B663]/30 text-[#D9B663] flex items-center justify-center mx-auto mb-3 shadow-inner">
-            <Lock className="w-6 h-6" />
-          </div>
-
-          <h2 className="text-xl font-bold font-serif text-[#FAF6EE] mb-1.5">
-            ব্যক্তিগত পরামর্শ ও অ্যাডমিন যোগাযোগ
-          </h2>
-          <p className="text-xs text-[#FAF6EE]/80 mb-5 leading-relaxed">
-            নামাজ বা পবিত্রতা সংক্রান্ত যেকোনো প্রশ্ন বা নির্দেশনার জন্য অ্যাডমিনের সাথে সরাসরি চ্যাটে যুক্ত হতে নাম ও পাসওয়ার্ড লিখুন।
-          </p>
-
-          {/* Form */}
-          <div className="space-y-3.5 text-left">
-            <div>
-              <label className="block text-xs font-medium text-[#FAF6EE]/90 mb-1">
-                আপনার নাম
-              </label>
-              <input
-                type="text"
-                placeholder="যেমন: আব্দুল্লাহ"
-                value={userName}
-                onChange={(e) => setUserName(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-white text-[#161614] rounded-xl text-sm border border-[#DCD5C7] focus:outline-none focus:ring-2 focus:ring-[#D9B663] placeholder:text-gray-400 font-medium"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-[#FAF6EE]/90 mb-1">
-                শেয়ার্ড চ্যাট পাসওয়ার্ড
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="পাসওয়ার্ড লিখুন"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleEnterSubmit(e)}
-                  className="w-full px-3.5 py-2.5 bg-white text-[#161614] rounded-xl text-sm border border-[#DCD5C7] focus:outline-none focus:ring-2 focus:ring-[#D9B663] placeholder:text-gray-400 font-medium pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-gray-700 cursor-pointer"
-                  title={showPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            {currentError && (
-              <div className="p-2.5 rounded-xl bg-red-900/40 border border-red-500/50 text-red-200 text-xs text-center font-medium">
-                {currentError}
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={(e) => handleEnterSubmit(e)}
-              disabled={isSubmitting || !password.trim()}
-              className="w-full mt-2 py-3 bg-[#D9B663] hover:bg-[#c9a552] text-[#0B3B2C] font-bold rounded-xl text-sm shadow-lg transition active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Lock className="w-4 h-4" />
-              {isSubmitting ? 'যাচাই করা হচ্ছে...' : 'চ্যাটে প্রবেশ করুন'}
-            </button>
-          </div>
-        </div>
-
-        {/* Footer info */}
-        <p className="mt-4 text-[11px] text-[#0B3B2C]/70 text-center font-medium">
-          সঠিক শেয়ার্ড পাসওয়ার্ড দিলে তাৎক্ষণিক ব্যক্তিগত চ্যাট সেশন চালু হবে
-        </p>
-      </div>
-    );
-  };
 
     const connectWs = () => {
       if (!active) return;
