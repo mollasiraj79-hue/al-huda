@@ -4,7 +4,7 @@ const getPersistentChatUid = (): string => {
         if (typeof window !== 'undefined') {
             let id = localStorage.getItem('al_huda_chat_uid');
             if (!id) {
-                id = getPersistentChatUid();
+                id = crypto.randomUUID();
                 localStorage.setItem('al_huda_chat_uid', id);
             }
             return id;
@@ -16,16 +16,13 @@ const getPersistentChatUid = (): string => {
 
 // নিরাপদ অডিও/ভিডিও মিডিয়া স্ট্রিম
 async function getSafeUserMediaStream(videoRequested: boolean): Promise<MediaStream> {
-  try {
-    return await getSafeUserMediaStream(true);
-  } catch (err) {
-    console.warn("ভিডিও মিডিয়া ফেইল হয়েছে, অডিও ট্রাই করা হচ্ছে:", err);
-    try {
-      return await getSafeUserMediaStream(true);
-    } catch (audioErr) {
-      throw audioErr;
-    }
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error('এই ব্রাউজারে ক্যামেরা/মাইক্রোফোন ব্যবহার করা যাচ্ছে না।');
   }
+  return navigator.mediaDevices.getUserMedia({
+    audio: true,
+    video: videoRequested ? { facingMode: 'user' } : false
+  });
 }
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -906,7 +903,7 @@ export function ChatGateAndRoom({
     return (
       <div className="min-h-[70vh] flex items-center justify-center p-4">
         <header className="border-b border-[#E3DAC5] bg-[#FAF6EE]">
-          <div className="w-full max-w-sm mx-auto shadow-2xl p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center">
+          <div className="w-full max-w-sm mx-auto shadow-2xl p-4 rounded-xl bg-slate-900 border border-slate-800 text-center">
             <button
               type="button"
               onClick={onBackHome}
@@ -946,28 +943,28 @@ export function ChatGateAndRoom({
                 <p className="text-xs">অ্যাডমিন পুনরায় চালু না করা পর্যন্ত চ্যাটে প্রবেশ করা যাবে না।</p>
               </div>
             ) : !chatStatus.passwordConfigured ? (
-              <div className="min-h-[60vh] flex flex-col items-center justify-center px-4 py-8">
+              <div className="w-full flex flex-col items-center justify-center px-2 py-2">
         <div className="w-full max-w-sm mx-auto shadow-2xl p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center">
           <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-emerald-700 via-amber-500 to-emerald-800"></div>
-          <div className="w-16 h-16 bg-[#064e3b] text-amber-300 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-lg shadow-emerald-900/20">
+          <div className="w-12 h-12 bg-[#064e3b] text-amber-300 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg shadow-emerald-900/20">
             <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2 font-serif">
+          <h2 className="text-xl font-bold text-gray-900 mb-2 font-serif">
             অ্যাডমিন যোগাযোগ — পাসওয়ার্ড যাচাই
           </h2>
-          <p className="text-sm text-gray-600 mb-6 leading-relaxed">
+          <p className="text-sm text-gray-600 mb-3 leading-relaxed">
             ব্যক্তিগত চ্যাটে প্রবেশ করতে অ্যাডমিন প্রদত্ত নির্ধারিত শেয়ার্ড পাসওয়ার্ডটি লিখুন।
           </p>
-          <form onSubmit={handleUnlock} className="space-y-4 text-left">
+          <form onSubmit={handleUnlock} className="space-y-3 text-left">
             <div>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="এখানে পাসওয়ার্ড লিখুন..."
-                className="w-full px-4 py-3.5 rounded-xl border border-gray-300 text-center text-lg tracking-wider focus:outline-none focus:ring-2 focus:ring-[#064e3b] focus:border-transparent transition shadow-inner bg-gray-50 focus:bg-white text-gray-800"
+                className="w-full px-4 py-3 rounded-xl border border-gray-300 text-center text-lg tracking-wider focus:outline-none focus:ring-2 focus:ring-[#064e3b] focus:border-transparent transition shadow-inner bg-gray-50 focus:bg-white text-gray-800"
                 autoFocus
                 required
               />
@@ -988,7 +985,7 @@ export function ChatGateAndRoom({
               </svg>
             </button>
           </form>
-          <div className="mt-6 pt-5 border-t border-gray-100 text-xs text-gray-500 flex items-center justify-center space-x-2">
+          <div className="mt-3 pt-3 border-t border-gray-100 text-xs text-gray-500 flex items-center justify-center space-x-2">
             <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-emerald-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>

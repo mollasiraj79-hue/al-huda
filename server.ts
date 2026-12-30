@@ -2088,10 +2088,65 @@ app.post('/api/chat/enter', (req, res) => {
   }
   clearRateLimit(bucket);
   const safeName = displayName || 'অতিথি ব্যবহারকারী';
-  const userId = `usr-${crypto.randomUUID()}`;
+  const normalizedName = safeName.trim().toLowerCase();
+  const matchingIds = Object.keys(db.threads)
+    .filter((id) => {
+      const savedName = db.userProfiles[id]?.displayName || db.threads[id]?.displayName || '';
+      return savedName.trim().toLowerCase() === normalizedName;
+    })
+    .sort((a, b) =>
+      String(db.threads[a].createdAt || '').localeCompare(String(db.threads[b].createdAt || '')) || a.localeCompare(b)
+    );
+
+  let userId: string;
+  const now = new Date();
+
+  if (matchingIds.length > 0) {
+    userId = matchingIds[0];
+    for (const duplicateId of matchingIds.slice(1)) {
+      for (const message of db.messages) {
+        if (message.threadId === duplicateId) message.threadId = userId;
+      }
+      for (const session of db.sessions) {
+        if (session.role === 'chat_user' && session.userId === duplicateId) session.userId = userId;
+      }
+      const keep = db.threads[userId];
+      const duplicate = db.threads[duplicateId];
+      keep.unreadByAdmin = Number(keep.unreadByAdmin || 0) + Number(duplicate.unreadByAdmin || 0);
+      if (String(duplicate.lastMessageAt || '') > String(keep.lastMessageAt || '')) {
+        keep.lastMessageAt = duplicate.lastMessageAt;
+      }
+      const oldProfile = db.userProfiles[duplicateId];
+      const keepProfile = db.userProfiles[userId];
+      if (oldProfile && keepProfile) {
+        if (!keepProfile.bio && oldProfile.bio) keepProfile.bio = oldProfile.bio;
+        if (!keepProfile.avatarUrl && oldProfile.avatarUrl) keepProfile.avatarUrl = oldProfile.avatarUrl;
+      } else if (oldProfile && !keepProfile) {
+        db.userProfiles[userId] = { ...oldProfile, displayName: safeName };
+      }
+      delete db.threads[duplicateId];
+      delete db.userProfiles[duplicateId];
+    }
+    db.threads[userId].displayName = safeName;
+    if (db.userProfiles[userId]) db.userProfiles[userId].displayName = safeName;
+  } else {
+    userId = `usr-${crypto.randomUUID()}`;
+    db.threads[userId] = {
+      threadId: userId,
+      displayName: safeName,
+      unreadByAdmin: 0,
+      createdAt: now.toISOString(),
+      lastMessageAt: now.toISOString(),
+    };
+    db.userProfiles[userId] = {
+      displayName: safeName,
+      bio: '',
+      lastSeenAt: now.toISOString(),
+    };
+  }
+
   const sessionId = `chs-${crypto.randomUUID()}`;
   const token = generateToken(32);
-  const now = new Date();
 
   db.sessions.push({
     sessionId,
@@ -2104,18 +2159,6 @@ app.post('/api/chat/enter', (req, res) => {
     lastActiveAt: now.toISOString(),
     expiresAt: new Date(now.getTime() + CHAT_SESSION_TTL_MS).toISOString(),
   });
-  db.threads[userId] = {
-    threadId: userId,
-    displayName: safeName,
-    unreadByAdmin: 0,
-    createdAt: now.toISOString(),
-    lastMessageAt: now.toISOString(),
-  };
-  db.userProfiles[userId] = {
-    displayName: safeName,
-    bio: '',
-    lastSeenAt: now.toISOString(),
-  };
   addSecurityLog(db, 'chat_access_granted', `সঠিক পাসওয়ার্ড দিয়ে নতুন চ্যাট সেশন তৈরি হয়েছে (${safeName})।`, safeName);
   saveDb(db);
   broadcastToAdmins({ type: 'sessions:updated' });
