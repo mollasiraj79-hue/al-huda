@@ -77,10 +77,10 @@ export function ChatGateAndRoom({
   onSessionCleared,
   onBackHome,
 }: ChatGateAndRoomProps) {
-  const [displayName, setDisplayName] = useState('');
   const [userName, setUserName] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -410,7 +410,12 @@ export function ChatGateAndRoom({
 
             <button
               type="button"
-              onClick={handleEnterSubmit}
+              onClick={(e) => {
+                if (typeof setChatUser === 'function' && userName.trim()) {
+                  setChatUser(userName.trim());
+                }
+                handleEnterSubmit(e);
+              }}
               disabled={submitting || !password.trim()}
               className="w-full mt-2 py-3 bg-[#D9B663] hover:bg-[#c9a552] text-[#0B3B2C] font-bold rounded-xl text-sm shadow-lg transition active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
             >
