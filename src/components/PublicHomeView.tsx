@@ -562,14 +562,6 @@ function DetailSectionContent({
 
         {isContact && (
           <div className="mt-7 pt-6 border-t space-y-6" style={{ borderColor: d.borderColor }}>
-            {items.length > 0 && (
-              <div className="grid grid-cols-1 lg:grid-cols-1 gap-5 max-w-3xl mx-auto">
-                {items.map((item) => (
-                  <ContentItemCard key={item.id} item={item} design={d} />
-                ))}
-              </div>
-            )}
-
             {/* Original Section 08 Password-Protected Chat CTA */}
             <div
               className="max-w-3xl mx-auto rounded-xl border p-6 sm:p-10 text-center space-y-4"
