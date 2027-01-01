@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import type { PublicSitePayload, SectionKey } from '../shared/types';
 import { ContentItemCard, ResilientImage } from './ContentRenderer';
-import { toBengaliDigits } from '../lib/api';
+import {toBengaliDigits, apiRequest} from '../lib/api';
 
 interface PublicHomeViewProps {
   site: PublicSitePayload;
@@ -21,6 +21,7 @@ interface PublicHomeViewProps {
   onBackHome: () => void;
   onOpenChatGate: () => void;
   onOpenAdmin: () => void;
+  onChatAuthenticated: (token: string, user: { userId: string; sessionId: string; displayName: string }) => void;
 }
 
 interface TopicCardDef {
@@ -56,6 +57,7 @@ export function PublicHomeView({
   onSelectSection,
   onBackHome,
   onOpenChatGate,
+  onChatAuthenticated,
   onOpenAdmin,
 }: PublicHomeViewProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -391,7 +393,8 @@ export function PublicHomeView({
               chatStatus={chatStatus}
               onOpenChatGate={onOpenChatGate}
               onBackHome={onBackHome}
-            />
+          onChatAuthenticated={onChatAuthenticated}
+        />
           )}
         </main>
       )}
@@ -408,6 +411,7 @@ function DetailSectionContent({
   home,
   chatStatus,
   onOpenChatGate,
+  onChatAuthenticated,
   onBackHome,
 }: {
   section: PublicSitePayload['sections'][number];
@@ -418,8 +422,46 @@ function DetailSectionContent({
   home: PublicSitePayload['home'];
   chatStatus: PublicSitePayload['chatStatus'];
   onOpenChatGate: () => void;
+  onChatAuthenticated: (token: string, user: { userId: string; sessionId: string; displayName: string }) => void;
   onBackHome: () => void;
 }) {
+  const [chatDisplayName, setChatDisplayName] = useState('');
+  const [chatPassword, setChatPassword] = useState('');
+  const [chatSubmitting, setChatSubmitting] = useState(false);
+  const [chatError, setChatError] = useState('');
+
+  const submitContactChat = async (event: any) => {
+    event.preventDefault();
+    setChatError('');
+    if (!chatDisplayName.trim() || !chatPassword) {
+      setChatError('আপনার নাম ও চ্যাট পাসওয়ার্ড লিখুন।');
+      return;
+    }
+    if (!chatStatus.enabled || !chatStatus.passwordConfigured) {
+      setChatError('বর্তমানে চ্যাটে প্রবেশ করা যাচ্ছে না।');
+      return;
+    }
+    setChatSubmitting(true);
+    try {
+      const result = await apiRequest<{
+        token: string;
+        user: { userId: string; sessionId: string; displayName: string };
+      }>('/api/chat/enter', {
+        method: 'POST',
+        body: JSON.stringify({
+          displayName: chatDisplayName.trim(),
+          password: chatPassword
+        })
+      });
+      onChatAuthenticated(result.token, result.user);
+    } catch (error) {
+      setChatError(error instanceof Error ? error.message : 'প্রবেশ করা যায়নি। আবার চেষ্টা করুন।');
+    } finally {
+      setChatSubmitting(false);
+    }
+  };
+
+
   const d = section.design;
   const isContact = section.key === 'contact';
   const isDark = section.key === 'contact';
@@ -571,21 +613,42 @@ function DetailSectionContent({
                 <Lock className="w-5 h-5" />
               </div>
               <h2 className="font-bn-serif text-xl sm:text-2xl font-semibold" style={{ color: d.titleColor }}>
-                {home.contactHeadline}
+                ব্যক্তিগত পরামর্শ ও অ্যাডমিন যোগাযোগ
               </h2>
               <p className="text-sm sm:text-base leading-relaxed max-w-xl mx-auto" style={{ color: d.banglaColor }}>
                 {home.contactDescription}
               </p>
-              <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={onOpenChatGate}
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg text-sm font-semibold bg-[#E8CFA0] text-[#0F3D2E] hover:bg-[#f0dcba] transition-colors cursor-pointer"
-                >
-                  <Lock className="w-4 h-4" />
-                  {home.contactButtonLabel}
-                </button>
-              </div>
+              <form onSubmit={submitContactChat} className="max-w-xl mx-auto space-y-3 text-left">
+          <input
+            type="text"
+            value={chatDisplayName}
+            onChange={(e) => setChatDisplayName(e.target.value)}
+            placeholder="আপনার নাম"
+            autoComplete="name"
+            className="w-full rounded-lg border px-4 py-3 outline-none"
+            style={{ backgroundColor: d.cardColor, borderColor: d.borderColor, color: d.titleColor }}
+            disabled={chatSubmitting}
+          />
+          <input
+            type="password"
+            value={chatPassword}
+            onChange={(e) => setChatPassword(e.target.value)}
+            placeholder="শেয়ার করা চ্যাট পাসওয়ার্ড"
+            autoComplete="current-password"
+            className="w-full rounded-lg border px-4 py-3 outline-none"
+            style={{ backgroundColor: d.cardColor, borderColor: d.borderColor, color: d.titleColor }}
+            disabled={chatSubmitting}
+          />
+          {chatError && <p role="alert" className="text-sm text-red-500">{chatError}</p>}
+          <button
+            type="submit"
+            disabled={chatSubmitting || !chatStatus.enabled || !chatStatus.passwordConfigured}
+            className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg font-semibold bg-[#E8CFA0] text-[#0F3D2E] disabled:opacity-50"
+          >
+            <Lock className="w-4 h-4" />
+            {chatSubmitting ? 'প্রবেশ করা হচ্ছে...' : 'পাসওয়ার্ড দিয়ে চ্যাটে প্রবেশ করুন'}
+          </button>
+        </form>
               <p className="text-xs opacity-80" style={{ color: d.meaningColor }}>
                 {!chatStatus.enabled
                   ? 'বর্তমানে অ্যাডমিন চ্যাট প্রবেশ সাময়িকভাবে বন্ধ রেখেছেন।'

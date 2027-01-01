@@ -292,6 +292,11 @@ export default function App() {
       onSelectSection={openSection}
       onBackHome={exitChatToHome}
       onOpenChatGate={openChatView}
+      onChatAuthenticated={(token, user) => {
+        setChatToken(token);
+        setChatUser(user);
+        openChatView();
+      }}
       onOpenAdmin={openAdminView}
     />
   );
